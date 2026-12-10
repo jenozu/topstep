@@ -1,0 +1,11 @@
+node_modules/
+*.zip
+*.crx
+*.pem
+.env
+.env.*
+.DS_Store
+# Never commit diagnostic reports or screenshots that may contain account details
+reports/
+*.report.json
+screenshots/

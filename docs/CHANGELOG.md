@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this project are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [0.0.1] - 2026-12-10: P00 planning + P01 diagnostic
+
+### Added
+- Planning docs: `AGENTS.md`, `CLAUDE.md`, `README.md`, `docs/PRD.md`, `docs/MASTER_PLAN.md`,
+  `docs/ARCHITECTURE.md`, `docs/SECURITY.md`, `docs/REFERENCE_REPO_ANALYSIS.md`,
+  `docs/TEST_PLAN.md`, `docs/PROGRESS.md`, `docs/CHANGELOG.md`.
+- `THIRD_PARTY_NOTICES.md` with the reference project's MIT licence notice.
+- P01 read-only compatibility diagnostic: `diagnostic/` (MV3 extension, `scripting` permission only),
+  `diagnostic/probe.js`, generated `diagnostic/console-snippet.js`.
+- Manual test guide `docs/manual-tests/P01_COMPATIBILITY.md`.
+- Mocked unit and static tests (`npm test`) and a mocked-page Chromium check.
+
+### Not included (by design)
+- No drawing code yet (P02). No live compatibility claimed.

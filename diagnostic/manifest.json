@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "TopstepX Auto Levels — Compatibility Diagnostic (P01)",
+  "version": "0.1.0",
+  "description": "Read-only check of whether the TopstepX chart exposes horizontal-line drawing functions. Draws nothing, reads no trading data.",
+  "permissions": ["scripting"],
+  "host_permissions": ["https://topstepx.com/*", "https://*.topstepx.com/*"],
+  "action": {
+    "default_title": "TopstepX chart diagnostic",
+    "default_popup": "popup.html"
+  }
+}

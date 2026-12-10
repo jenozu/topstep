@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TopstepX chart diagnostic</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>Chart compatibility diagnostic</h1>
+  <p class="hint">Read-only. Draws nothing, reads no orders, positions, account data or prices.</p>
+  <button id="run">Run diagnostic</button>
+  <div id="summary" role="status" aria-live="polite"></div>
+  <details id="raw-wrap" hidden>
+    <summary>Full report (JSON)</summary>
+    <pre id="raw"></pre>
+  </details>
+  <button id="copy" hidden>Copy report</button>
+  <script src="probe.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "topstepx-auto-levels",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Personal Chrome extension that plots labelled horizontal price levels on the TopstepX chart. Drawing only — no trading functionality.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build:snippet": "node scripts/build-snippet.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
