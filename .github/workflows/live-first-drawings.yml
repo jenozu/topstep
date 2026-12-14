@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   synthetic:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,12 +21,13 @@ jobs:
       - run: npm test
       - run: python -m unittest discover -s live_first -p 'test_*.py' -v
       - run: python live_first/export.py live_first/fixtures/ready.json --contract-id SYNTH:MNQ:2026-12 --contract-name MNQZ26 --rollover-id synthetic-2026-12 --trading-date 2026-12-10 --now 2026-12-10T14:28:00Z --max-age 90 > synthetic-projection.json
-      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser/mock-page-check.js
       - run: node tests/browser/live-first-fixture.js
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: success()
         with:
           name: synthetic-drawing-evidence
           path: synthetic-drawings.png
+          if-no-files-found: error

@@ -5,8 +5,7 @@ import argparse
 import json
 import re
 import sys
-from datetime import datetime, timezone
-from zoneinfo import ZoneInfo
+from datetime import timedelta
 from pathlib import Path
 from vendor.live_contracts import validate_snapshot, topstep_lines, utc, ContractError
 
@@ -54,7 +53,7 @@ def project(raw, *, contract_id, contract_name, rollover_id, trading_date, now, 
             "symbol": i["symbol"], "contract_id": contract_id, "contract_name": contract_name,
             "rollover_id": rollover_id, "trading_date": trading_date, "source": "synthetic",
             "as_of_utc": s["as_of_utc"], "analysis_at_utc": s["analysis_at_utc"],
-            "expires_utc": (min(published, as_of, received, closed) + __import__("datetime").timedelta(seconds=age_limit)).isoformat(),
+            "expires_utc": (min(published, as_of, received, closed) + timedelta(seconds=age_limit)).isoformat(),
             "lines": lines}
 
 def main():

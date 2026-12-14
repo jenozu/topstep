@@ -65,3 +65,7 @@ _Last updated: 2026-12-10_
 ## Blockers
 
 1. **P01-05:** live diagnostic report from the owner (practice account).
+
+## Live First isolated synthetic checkpoint (2026-12-14)
+
+P01-05 remains open. The newer assignment permits a synthetic fallback only; see [handoff](LIVE_FIRST_DRAWING_HANDOFF.md). No real chart adapter, host permission changes, or P02 acceptance. Initial Actions run 49390626169: upstream blob pins, 35 Node tests, seven Python tests and canonical projection passed; browser install failed on ubuntu-26.04 with the old Playwright pin. Runner pinned to ubuntu-24.04 and browser dependency updated; final-head result pending.

@@ -70,12 +70,12 @@ const LF = (() => {
   }
   function controller(meta) {
     const chart=syntheticChart(meta);
-    let enabled=false, latest=null, status='Disabled', selected=new Set(categories), suppressed=false;
+    let enabled=false, latest=null, status='Disabled', selected=new Set(categories), suppressed=false, rejected=false;
     function clear(reason='Cleared') { chart.replace(new Map()); status=reason; }
     function render(now) {
-      if (!enabled || suppressed || !latest) return {created:0,updated:0,removed:0,unchanged:0};
+      if (!enabled || suppressed || rejected || !latest) return {created:0,updated:0,removed:0,unchanged:0};
       try { validate(latest, chart.identity, now); }
-      catch(e) { clear(e.message); throw e; }
+      catch(e) { rejected=true; clear(e.message); throw e; }
       const desired=new Map(latest.lines.map(d=>[d.id,{...d,...style(d.label),label:'ASSISTANT REF | '+d.label}]).filter(([,d])=>selected.has(d.category)));
       const ops=chart.replace(desired); status='Synthetic synchronized'; return ops;
     }
@@ -95,11 +95,11 @@ const LF = (() => {
               else check(timestamp(s.as_of_utc)>timestamp(latest.as_of_utc),'New cutoff required');
             }
           }
-          latest=s; suppressed=false; return render(now);
-        } catch(e) { clear(e.message); throw e; }
+          latest=s; suppressed=false; rejected=false; return render(now);
+        } catch(e) { rejected=true; clear(e.message); throw e; }
       },
-      refresh(now) { check(enabled,'Disabled'); suppressed=false; return render(now); },
-      expire(now) { if(latest) {try {validate(latest,chart.identity,now);}catch(e){clear(e.message);}} },
+      refresh(now) { check(enabled,'Disabled'); check(!rejected,'Rejected snapshot — apply a valid snapshot first'); suppressed=false; return render(now); },
+      expire(now) { if(latest) {try {validate(latest,chart.identity,now);}catch(e){rejected=true;clear(e.message);}} },
       clear() { suppressed=true; clear(); },
       view:()=>({...chart.view(),enabled,status})
     });
