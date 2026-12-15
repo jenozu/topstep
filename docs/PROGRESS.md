@@ -4,7 +4,7 @@ _Last updated: 2026-12-15_
 
 ## Current phase
 
-**P02: Nine owner-requested live checks and visual acceptance complete for MNQH27. P03 not started; legacy checklist gaps separately tracked.**
+**P02: Nine owner-requested live checks and visual acceptance complete for MNQH27. P03 implementation checkpoint; automated and owner acceptance pending; legacy checklist gaps separately tracked.**
 
 ## Phase summary
 
@@ -13,7 +13,8 @@ _Last updated: 2026-12-15_
 | P00 Research & planning | ☑ Complete | Evidence below |
 | P01 Chart compatibility | ☑ Accepted for MNQ | Owner report and authorization below |
 | P02 Proof of concept | ☑ Owner-requested 9/9 live checks accepted | Final visual confirmation received; legacy checklist gaps remain |
-| P03–P06 | ☐ Not started | none |
+| P03 | ◐ Implementation checkpoint | Synthetic practice-only manager; exact-head CI and owner acceptance pending |
+| P04–P06 | ☐ Not started | none |
 | P07 | Planning only | none |
 
 ## P00 evidence
@@ -86,3 +87,7 @@ P01-05 remains open. The newer assignment permits a synthetic fallback only; see
 ### P02 v0.2.2 live programmatic verification
 
 All nine owner-requested programmatic checks passed at cfc75d6; reload matched original 77-ID fingerprint and temporary ID absent. CI run 49478121809 successful. Final visual acceptance received 2026-12-15: owner confirmed orange dashed labelled line before refresh and unchanged original layout afterward; see [P02 live verification](P02_LIVE_VERIFICATION.md). No P03 code, no merge.
+
+## P03 implementation checkpoint
+
+Separate `p03/` MV3 extension; explicit actions, synthetic fixture only, original P02 untouched. Durable metadata-only registry and pre-injection pending latch, original ID-set SHA-256, chart generation digest, verified returned IDs plus random label marker, category filtering, bounded readback, explicit restore after reload. No provider data or payload persistence. P02 legacy A/B and dedicated mock-browser gaps remain. No live or automated test result claimed until exact-head evidence. See [consolidated practice acceptance](manual-tests/P03_DRAWINGS.md). P04 contextual handoff read at trade-alerts `12f9a183d0bd6485d4fa9e69c7acc7e9343a533d`; no upstream edits. P04 must use independent sidecar eligibility and lease, never strategy scenarios or stale union; synthetic IDs here are not upstream canonical IDs.
