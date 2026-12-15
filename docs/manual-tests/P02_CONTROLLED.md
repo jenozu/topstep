@@ -1,4 +1,4 @@
-# P02 controlled practice-chart acceptance (live programmatic checks passed)
+# P02 controlled practice-chart acceptance (nine live checks and visual confirmation passed)
  
 Owner accepted P01 and explicitly approved controlled P02 on 2026-12-15. Evidence: MNQH27, apex host, one chart, same-origin blob iframe, MAIN compatible candidate, ISOLATED API_NOT_FOUND, 77 existing drawings; owner confirmed unchanged. Written support reply dated 2026-12-09 approves visual horizontal levels without access to trade data or interaction with orders. Screenshot not committed. Ineligible Combine used by owner for practice; account status is owner-attested only, never read by extension. NQ/multi-chart untested.
  
@@ -33,4 +33,4 @@ Reload the unpacked extension after updating. Click its icon from the exact prac
 
 ## Live results
 
-See [P02 live verification](../P02_LIVE_VERIFICATION.md) for the nine successful programmatic checks and outstanding visual acceptance.
+See [P02 live verification](../P02_LIVE_VERIFICATION.md) for the nine successful programmatic checks and owner visual acceptance (2026-12-15).

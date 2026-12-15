@@ -4,7 +4,7 @@ _Last updated: 2026-12-15_
 
 ## Current phase
 
-**P02: Controlled drawing validation. ⏸ Nine live programmatic checks passed; final visual acceptance pending. P01 accepted for MNQ.**
+**P02: Nine owner-requested live checks and visual acceptance complete for MNQH27. P03 not started; legacy checklist gaps separately tracked.**
 
 ## Phase summary
 
@@ -12,7 +12,7 @@ _Last updated: 2026-12-15_
 |---|---|---|
 | P00 Research & planning | ☑ Complete | Evidence below |
 | P01 Chart compatibility | ☑ Accepted for MNQ | Owner report and authorization below |
-| P02 Proof of concept | ◐ 9/9 live programmatic checks passed | Final visual acceptance pending |
+| P02 Proof of concept | ☑ Owner-requested 9/9 live checks accepted | Final visual confirmation received; legacy checklist gaps remain |
 | P03–P06 | ☐ Not started | none |
 | P07 | Planning only | none |
 
@@ -64,7 +64,7 @@ _Last updated: 2026-12-15_
 
 ## Blockers
 
-1. **P02:** final visual label and layout confirmation; original checklist gaps noted in live evidence.
+1. **P02:** no remaining owner-requested live acceptance checks. Original label-placement A/B and dedicated P02 mock-browser verification remain separately tracked; see live evidence.
 
 ## Live First isolated synthetic checkpoint (2026-12-14)
 
@@ -85,4 +85,4 @@ P01-05 remains open. The newer assignment permits a synthetic fallback only; see
 
 ### P02 v0.2.2 live programmatic verification
 
-All nine owner-requested programmatic checks passed at cfc75d6; reload matched original 77-ID fingerprint and temporary ID absent. CI run 49478121809 successful. Final visual acceptance remains pending; see [P02 live verification](P02_LIVE_VERIFICATION.md). No P03 code, no merge.
+All nine owner-requested programmatic checks passed at cfc75d6; reload matched original 77-ID fingerprint and temporary ID absent. CI run 49478121809 successful. Final visual acceptance received 2026-12-15: owner confirmed orange dashed labelled line before refresh and unchanged original layout afterward; see [P02 live verification](P02_LIVE_VERIFICATION.md). No P03 code, no merge.

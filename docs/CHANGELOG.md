@@ -4,7 +4,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
-- P01 accepted for MNQ; isolated P02 controlled drawing harness, safety tests and owner instructions. Nine live programmatic checks passed at cfc75d6; final visual acceptance pending. See P02_LIVE_VERIFICATION.md.
+- P01 accepted for MNQ; isolated P02 controlled drawing harness, safety tests and owner instructions. Nine owner-requested live checks passed at cfc75d6, with final visual acceptance confirmed 2026-12-15; legacy A/B and dedicated browser test remain separately unverified. See P02_LIVE_VERIFICATION.md.
 
 - Isolated Live First synthetic drawing checkpoint, canonical application adapter and fixture, lifecycle and adversarial tests, browser demo, CI and handoff. No live extension capability added; P01 remains open.
 
