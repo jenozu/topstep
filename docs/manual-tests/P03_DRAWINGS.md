@@ -10,6 +10,7 @@ git fetch origin feat/live-first-topstepx-drawings
 git switch feat/live-first-topstepx-drawings
 git merge --ff-only origin/feat/live-first-topstepx-drawings
 git rev-parse HEAD
+python -m pip install -r requirements.txt
 npm test
 python -m unittest discover -s live_first -p 'test_*.py' -v
 ```

@@ -8,7 +8,7 @@ Application PR #34 head 027108f2ab62acfc59a7cb6c97bf6b51968882ec, draft. Its dep
 ## Windows offline demonstration
 Clone the repository and check out feat/live-first-topstepx-drawings. From its root in PowerShell, with Python 3.11+ and Node 20+:
 ```powershell
-python -m pip install tzdata
+python -m pip install -r requirements.txt
 npm test
 python -m unittest discover -s live_first -p 'test_*.py' -v
 python live_first/export.py live_first/fixtures/ready.json --contract-id SYNTH:MNQ:2026-12 --contract-name MNQZ26 --rollover-id synthetic-2026-12 --trading-date 2026-12-10 --now 2026-12-10T14:28:00Z --max-age 90 | Set-Content -Encoding ascii synthetic-projection.json

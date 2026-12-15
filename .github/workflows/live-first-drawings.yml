@@ -13,6 +13,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Install declared Python requirements
+        run: python -m pip install -r requirements.txt
       - name: Verify exact upstream Git blob pins
         run: |
           test "$(git hash-object live_first/vendor/live_contracts.py)" = 22ee6ddca72e6fd9330e33ffba255e226d6ab46a

@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+- Declared the Python test dependency `tzdata==2026.6` in requirements.txt (needed on Windows to resolve America/New_York); CI and Windows setup instructions now run `python -m pip install -r requirements.txt`.
+
 - P03 isolated synthetic practice drawing manager: multiple lines, stable fixture IDs, exact identity, metadata-only ownership and recovery latch, explicit apply/refresh/restore/clear and categories. Automated and live acceptance pending.
 
 - P01 accepted for MNQ; isolated P02 controlled drawing harness, safety tests and owner instructions. Nine owner-requested live checks passed at cfc75d6, with final visual acceptance confirmed 2026-12-15; legacy A/B and dedicated browser test remain separately unverified. See P02_LIVE_VERIFICATION.md.
