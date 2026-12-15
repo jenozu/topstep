@@ -38,12 +38,14 @@ Status legend: ☐ todo · ◐ in progress · ☑ done (evidence required) · �
 
 | ID | Task | Depends | Acceptance criteria | Status |
 |---|---|---|---|---|
-| P02-01 | Chart adapter `createLine(price, label, color)` (self-contained MAIN function) | P01-06 | Returns entity ID. Mocked tests | ☐ |
+| P02-01 | Chart adapter `createLine(price, label, color)` (self-contained MAIN function) | P01-06 | Returns entity ID. Mocked tests | ☑ |
 | P02-02 | Label placement test: `text` top-level vs inside overrides | P02-01 | Owner reports which one renders | ☐ |
-| P02-03 | `removeLine(id)` by our ID only | P02-01 | Mocked ownership tests | ☐ |
-| P02-04 | Read-back test: can we read `getProperties()` / `getPoints()` of our shape? | P02-01 | Determines the second ownership safeguard | ☐ |
+| P02-03 | `removeLine(id)` by our ID only | P02-01 | Mocked ownership tests | ☑ |
+| P02-04 | Read-back test: can we read `getProperties()` / `getPoints()` of our shape? | P02-01 | Determines the second ownership safeguard | ☑ |
 | P02-05 | PoC popup button "Draw test line" / "Remove test line" | P02-01..03 | Works on a fake page in Chromium | ☐ |
 | P02-06 | **Owner: draw → verify → remove. Pre-existing user drawing remains** | P02-05 | Written confirmation | ⏸ |
+
+Nine owner-requested live programmatic checks passed at cfc75d6. The final visual checkpoint remains open; label-placement A/B and a dedicated P02 fake-browser test remain unverified. See [P02 live verification](P02_LIVE_VERIFICATION.md).
 
 ## P03: MVP
 

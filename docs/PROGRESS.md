@@ -1,10 +1,10 @@
 # Progress
 
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-15_
 
 ## Current phase
 
-**P02: Controlled drawing validation. ⏸ Awaiting live owner results. P01 accepted for MNQ.**
+**P02: Controlled drawing validation. ⏸ Nine live programmatic checks passed; final visual acceptance pending. P01 accepted for MNQ.**
 
 ## Phase summary
 
@@ -12,7 +12,7 @@ _Last updated: 2026-12-10_
 |---|---|---|
 | P00 Research & planning | ☑ Complete | Evidence below |
 | P01 Chart compatibility | ☑ Accepted for MNQ | Owner report and authorization below |
-| P02 Proof of concept | ◐ Harness prepared | Live acceptance pending |
+| P02 Proof of concept | ◐ 9/9 live programmatic checks passed | Final visual acceptance pending |
 | P03–P06 | ☐ Not started | none |
 | P07 | Planning only | none |
 
@@ -29,7 +29,7 @@ _Last updated: 2026-12-10_
 |---|---|---|
 | `npm test` | 17/17 pass | MOCK + STATIC |
 | `node tests/browser/mock-page-check.js` | PASS: main=`COMPATIBLE_CANDIDATE`, isolated=`API_NOT_FOUND`, mutations=0, popup errors=0 | MOCK-BROWSER (fake page) |
-| Live TopstepX | **Not run** | LIVE: pending owner |
+| Live TopstepX | Accepted for MNQ | LIVE: owner report below |
 
 ## Live results (to be filled in from the owner's report)
 
@@ -64,7 +64,7 @@ _Last updated: 2026-12-10_
 
 ## Blockers
 
-1. **P02:** owner-controlled live drawing and reload results.
+1. **P02:** final visual label and layout confirmation; original checklist gaps noted in live evidence.
 
 ## Live First isolated synthetic checkpoint (2026-12-14)
 
@@ -82,3 +82,7 @@ P01-05 remains open. The newer assignment permits a synthetic fallback only; see
 - Recovery 0.2.1: persistent extension test window, read-only baseline preflight, bounded assistant-only readback diagnostics, no relaxed checks or additional permissions. New tests pending exact-head verification.
 
 - [MOCK/STATIC, owner Windows] 44/44 at 485f3b1. [LIVE] 0.2.1 create returned unique assistant ID, 77 original IDs preserved, exact label/price/color/width/style readback. STOPPED because showLabel absent. 0.2.2 permits only absent visibility readback with explicit visual check; present false/malformed remains blocked. Preflight fingerprint bound to lifecycle. P02 not yet accepted.
+
+### P02 v0.2.2 live programmatic verification
+
+All nine owner-requested programmatic checks passed at cfc75d6; reload matched original 77-ID fingerprint and temporary ID absent. CI run 49478121809 successful. Final visual acceptance remains pending; see [P02 live verification](P02_LIVE_VERIFICATION.md). No P03 code, no merge.

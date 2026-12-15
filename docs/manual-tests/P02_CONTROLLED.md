@@ -1,4 +1,4 @@
-# P02 controlled practice-chart acceptance (not live-tested)
+# P02 controlled practice-chart acceptance (live programmatic checks passed)
  
 Owner accepted P01 and explicitly approved controlled P02 on 2026-12-15. Evidence: MNQH27, apex host, one chart, same-origin blob iframe, MAIN compatible candidate, ISOLATED API_NOT_FOUND, 77 existing drawings; owner confirmed unchanged. Written support reply dated 2026-12-09 approves visual horizontal levels without access to trade data or interaction with orders. Screenshot not committed. Ineligible Combine used by owner for practice; account status is owner-attested only, never read by extension. NQ/multi-chart untested.
  
@@ -30,3 +30,7 @@ Reload the unpacked extension after updating. Click its icon from the exact prac
 [LIVE, owner report] 0.2.1 returned STOPPED / STYLE_READBACK_MISMATCH in create. Exact MNQH27, one chart, baseline 77; returned assistant ID GNwRk7 was unique and enumerated, 78 expected/actual, all original IDs present. Exact label, price 26400, color #00aaff, width 2, style 0 and single point read back; showLabel absent. No updates or removal attempted. Windows 44/44 tests passed. Baseline digest c6fcd940eb303316f08c1f2ccc9567ff518b2342c648238a3311b1a0105dfc33. Refresh to clear the temporary line and confirm original layout before retry; compare preflight digest to this prior digest and stop if different. No adoption or cleanup mutation of previous test ID.
 
 0.2.2 distinguishes unavailable showLabel from a false or invalid value. Exact unique ID, original ID set, exact text, price, color, width and style remain mandatory. If showLabel is absent, visual label confirmation is explicitly required, not an automated visibility pass; any present value other than true stops. Verify the orange dashed RELOAD label visually before refresh. The popup passes the preflight digest to lifecycle; a changed ID set even with count 77 blocks creation. No permissions changed. Full live acceptance pending.
+
+## Live results
+
+See [P02 live verification](../P02_LIVE_VERIFICATION.md) for the nine successful programmatic checks and outstanding visual acceptance.
