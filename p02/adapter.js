@@ -1,6 +1,6 @@
 async function runP02(request, winArg) {
   'use strict';
-  const w=winArg||window, report={version:'0.2.0',symbol:'MNQH27',tests:{},status:'STOPPED'};
+  const w=winArg||window, report={version:'0.2.1',symbol:'MNQH27',tests:{},status:'STOPPED'};
   const fail=code=>{const e=new Error(code);e.p02=true;throw e;};
   const require=(ok,code)=>{if(!ok)fail(code);};
   const validId=id=>typeof id==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(id);
@@ -32,7 +32,11 @@ async function runP02(request, winArg) {
     return a;
   };
   const expected=extra=>sorted(extra?[...baseline,extra]:baseline);
-  const exact=extra=>require(same(ids(),expected(extra)),'DRAWING_SET_CHANGED');
+  const exact=extra=>{
+    const actual=ids(),want=expected(extra);
+    report.lastSetCheck={actualCount:actual.length,expectedCount:want.length,originalIdsPresent:baseline.every(id=>actual.includes(id)),expectedIdPresent:extra?actual.includes(extra):null};
+    require(same(actual,want),'DRAWING_SET_CHANGED');
+  };
   const fingerprint=async a=>{
     const bytes=new TextEncoder().encode(JSON.stringify(a));
     const hash=await w.crypto.subtle.digest('SHA-256',bytes);
@@ -51,6 +55,23 @@ async function runP02(request, winArg) {
     const shape=identity().chart.getShapeById(owned.id);
     require(shape&&['getProperties','getPoints','setPoints','setProperties'].every(k=>typeof shape[k]==='function'),'OWNED_SHAPE_API_MISSING');
     const props=shape.getProperties(),points=shape.getPoints();
+    const has=(o,k)=>!!o&&Object.prototype.hasOwnProperty.call(o,k);
+    const safeNumber=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+    const fields=['text','linecolor','linewidth','linestyle','showLabel','textcolor'];
+    report.lastReadback={
+      expected:{price:spec.price,text:spec.text,color:spec.color,width:spec.width,style:spec.style},
+      propertyType:props===null?'null':typeof props,
+      fields:Object.fromEntries(fields.map(k=>[k,{present:has(props,k),type:typeof (props&&props[k])}])),
+      nestedKnownContainers:['linetoolhorizontalline','overrides','properties'].filter(k=>has(props,k)),
+      labelMatches:!!props&&props.text===spec.text,
+      pointsArray:Array.isArray(points),
+      pointCount:Array.isArray(points)?points.length:null,
+      price:Array.isArray(points)&&points[0]?safeNumber(points[0].price):null,
+      color:props?normalizeColor(props.linecolor):null,
+      width:props?safeNumber(props.linewidth):null,
+      style:props?safeNumber(props.linestyle):null,
+      showLabel:props&&typeof props.showLabel==='boolean'?props.showLabel:null
+    };
     require(props&&props.text===spec.text,'OWNERSHIP_LABEL_MISMATCH');
     require(Array.isArray(points)&&points.length===1&&points[0].price===spec.price,'PRICE_READBACK_MISMATCH');
     if(full)require(normalizeColor(props.linecolor)===spec.color&&props.linewidth===spec.width&&props.linestyle===spec.style&&props.showLabel===true,'STYLE_READBACK_MISMATCH');
@@ -64,9 +85,10 @@ async function runP02(request, winArg) {
       shape:'horizontal_line',text:spec.text,overrides:{text:spec.text,linecolor:spec.color,textcolor:spec.color,linewidth:spec.width,linestyle:spec.style,showLabel:true},
       lock:true,disableSelection:true,disableSave:true,disableUndo:true
     });
+    report.createReturn={type:typeof id,validId:validId(id),collidesWithBaseline:validId(id)&&baseline.includes(id)};
     require(validId(id)&&!baseline.includes(id),'CREATE_ID_UNVERIFIED');
     owned={id};report.possibleTestId=id;
-    exact(id);verify(spec);
+    exact(id);report.lastCreatedIdConfirmed=true;verify(spec);
     return id;
   };
   const remove=async spec=>{
@@ -76,10 +98,15 @@ async function runP02(request, winArg) {
     owned=null;
   };
   try{
-    require(request&&['lifecycle','reload'].includes(request.mode)&&request.practiceConfirmed===true,'PRACTICE_CONFIRMATION_REQUIRED');
+    require(request&&['preflight','lifecycle','reload'].includes(request.mode)&&request.practiceConfirmed===true,'PRACTICE_CONFIRMATION_REQUIRED');
     ctx=identity();report.iframeId=ctx.frame.id;
     check('P02-08_exact_contract',{symbol:'MNQH27',charts:1,index:0});
     baseline=ids();report.observedCount=baseline.length;
+    if(request.mode==='preflight'){
+      require(baseline.length===77,'EXPECTED_77_DRAWINGS');
+      report.baselineDigest=await fingerprint(baseline);exact(null);
+      report.status='PREFLIGHT_READY';return report;
+    }
     if(request.mode==='reload'){
       phase='reload_read_only';
       const receipt=request.receipt;

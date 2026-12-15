@@ -50,3 +50,15 @@ test('P02 static permission and forbidden surface checks',()=>{
  const src=['adapter.js','popup.js'].map(n=>fs.readFileSync(require.resolve('../p02/'+n),'utf8')).join('\n');
  for(const re of [/\bfetch\s*\(/,/XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|document\.cookie|placeOrder|cancelOrder|modifyOrder|setPositionBrackets|removeAllShapes|projectx|userapi\.topstepx/i])assert.ok(!re.test(src),String(re));
 });
+
+test('read-only preflight checks 77 without mutation',async()=>{
+ const f=fixture();const r=await runP02({mode:'preflight',practiceConfirmed:true},f.w);
+ assert.equal(r.status,'PREFLIGHT_READY');assert.equal(r.observedCount,77);assert.deepEqual(f.calls,[]);
+ f.shapes.delete('user0');assert.equal((await runP02({mode:'preflight',practiceConfirmed:true},f.w)).status,'STOPPED');assert.deepEqual(f.calls,[]);
+});
+test('failed ownership readback reports only bounded evidence and stops',async()=>{
+ const f=fixture({noMarker:true});const r=await runP02(req,f.w);
+ assert.equal(r.error,'OWNERSHIP_LABEL_MISMATCH');assert.equal(r.lastCreatedIdConfirmed,true);assert.equal(r.lastReadback.labelMatches,false);
+ assert.equal(r.lastReadback.price,req.price);assert.deepEqual(f.calls,['create']);assert.ok(f.user.every(id=>f.shapes.has(id)));
+ assert.ok(!JSON.stringify(r).includes('"missing"'));
+});

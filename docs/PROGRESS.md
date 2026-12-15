@@ -75,3 +75,8 @@ P01-05 remains open. The newer assignment permits a synthetic fallback only; see
 - [LIVE, owner reported] MAIN COMPATIBLE_CANDIDATE, ISOLATED API_NOT_FOUND; topstepx.com same-origin blob iframe tradingview_24c37, single chart index 0, MNQH27, 77 drawings, TT v33.0.0. All prior drawings untouched per owner. NQ and multi-chart not tested.
 - Written Topstep support reply dated Dec 9 reviewed via owner screenshot: approval limited to visual horizontal price lines with no trade-data access or order interaction. Owner explicitly approved P02; ineligible Combine attested as practice. No account data inspected.
 - P02 harness separate, apex-only scripting permission, no runtime dependencies or background. Historical P01 diagnostic unchanged; disable it before P02. P01 live acceptance supersedes earlier pending entries for MNQ only. P02 live acceptance pending, no merge. See docs/manual-tests/P02_CONTROLLED.md. Mock/static tests added; results must be verified at exact new head. No production adapter, P03/P04 work, or upstream pin changes.
+
+### P02 initial live observation and recovery (2026-12-15)
+- [MOCK/STATIC, owner Windows] 42/42 tests passed at 6c0371e.
+- [LIVE, visual/owner] One blue assistant INITIAL horizontal line rendered at 26400; popup report lost on close, stop reason unknown. Owner refreshed; assistant line disappeared, layout visually unchanged. Full lifecycle and baseline fingerprint reload remain unverified.
+- Recovery 0.2.1: persistent extension test window, read-only baseline preflight, bounded assistant-only readback diagnostics, no relaxed checks or additional permissions. New tests pending exact-head verification.
