@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "TopstepX — P02 Controlled Drawing Test",
+  "version": "0.2.0",
+  "description": "One explicitly requested practice-chart drawing test; MNQH27 only.",
+  "permissions": [
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://topstepx.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

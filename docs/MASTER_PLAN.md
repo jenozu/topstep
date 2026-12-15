@@ -28,11 +28,11 @@ Status legend: ☐ todo · ◐ in progress · ☑ done (evidence required) · �
 | P01-02 | Diagnostic MV3 extension | P01-01 | Runs probe in MAIN and ISOLATED worlds, shows verdict | ☑ (mocked) | `diagnostic/`. `tests/browser/mock-page-check.js` PASS on fake page |
 | P01-03 | DevTools console snippet alternative | P01-01 | Same probe code, generated | ☑ | `diagnostic/console-snippet.js`. Freshness test |
 | P01-04 | Manual test instructions | P01-02 | Step-by-step guide | ☑ | `docs/manual-tests/P01_COMPATIBILITY.md` |
-| P01-05 | **Owner runs diagnostic on live TopstepX (practice account)** | P01-04 | Owner returns the JSON report | ⏸ | Not yet run |
-| P01-06 | Record live verdict: iframe access, MAIN-world requirement, method availability, version, hosts | P01-05 | PROGRESS.md updated with real results | ☐ | none |
+| P01-05 | **Owner runs diagnostic on live TopstepX (practice account)** | P01-04 | Owner returns the JSON report | ☑ (MNQ only) | Owner report 2026-12-15 |
+| P01-06 | Record live verdict: iframe access, MAIN-world requirement, method availability, version, hosts | P01-05 | PROGRESS.md updated with real results | ☑ | PROGRESS.md owner report |
 | P01-07 | Narrow host permissions to the confirmed origin | P01-06 | Manifest updated | ☐ | none |
 
-**Blocker:** P01-05 needs the owner's browser. **Stop point.**
+**P01 accepted for MNQ by owner.** Historical diagnostic permissions unchanged; new P02 manifest restricted to confirmed apex host. P02 live owner checkpoint remains open. NQ/multi-chart untested.
 
 ## P02: Proof of concept (practice account only)
 

@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+- P01 accepted for MNQ; isolated P02 controlled drawing harness, safety tests and owner instructions. Live mutation acceptance remains pending.
+
 - Isolated Live First synthetic drawing checkpoint, canonical application adapter and fixture, lifecycle and adversarial tests, browser demo, CI and handoff. No live extension capability added; P01 remains open.
 
 ## [0.0.1] - 2026-12-10: P00 planning + P01 diagnostic

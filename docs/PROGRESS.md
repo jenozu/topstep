@@ -4,15 +4,15 @@ _Last updated: 2026-12-10_
 
 ## Current phase
 
-**P01: Chart compatibility. ⏸ Awaiting the owner's live browser test (P01-05).**
+**P02: Controlled drawing validation. ⏸ Awaiting live owner results. P01 accepted for MNQ.**
 
 ## Phase summary
 
 | Phase | Status | Notes |
 |---|---|---|
 | P00 Research & planning | ☑ Complete | Evidence below |
-| P01 Chart compatibility | ◐ Diagnostic ready, live test pending | Mocked tests pass. **No live compatibility claimed** |
-| P02 Proof of concept | ☐ Not started | Blocked by P01-05 |
+| P01 Chart compatibility | ☑ Accepted for MNQ | Owner report and authorization below |
+| P02 Proof of concept | ◐ Harness prepared | Live acceptance pending |
 | P03–P06 | ☐ Not started | none |
 | P07 | Planning only | none |
 
@@ -64,8 +64,14 @@ _Last updated: 2026-12-10_
 
 ## Blockers
 
-1. **P01-05:** live diagnostic report from the owner (practice account).
+1. **P02:** owner-controlled live drawing and reload results.
 
 ## Live First isolated synthetic checkpoint (2026-12-14)
 
 P01-05 remains open. The newer assignment permits a synthetic fallback only; see [handoff](LIVE_FIRST_DRAWING_HANDOFF.md). No real chart adapter, host permission changes, or P02 acceptance. Initial Actions run 49390626169: upstream blob pins, 35 Node tests, seven Python tests and canonical projection passed; browser install failed on ubuntu-26.04 with the old Playwright pin. Runner pinned to ubuntu-24.04 and browser dependency updated; final-head result pending.
+
+## P01 owner acceptance and P02 controlled harness (2026-12-15)
+
+- [LIVE, owner reported] MAIN COMPATIBLE_CANDIDATE, ISOLATED API_NOT_FOUND; topstepx.com same-origin blob iframe tradingview_24c37, single chart index 0, MNQH27, 77 drawings, TT v33.0.0. All prior drawings untouched per owner. NQ and multi-chart not tested.
+- Written Topstep support reply dated Dec 9 reviewed via owner screenshot: approval limited to visual horizontal price lines with no trade-data access or order interaction. Owner explicitly approved P02; ineligible Combine attested as practice. No account data inspected.
+- P02 harness separate, apex-only scripting permission, no runtime dependencies or background. Historical P01 diagnostic unchanged; disable it before P02. P01 live acceptance supersedes earlier pending entries for MNQ only. P02 live acceptance pending, no merge. See docs/manual-tests/P02_CONTROLLED.md. Mock/static tests added; results must be verified at exact new head. No production adapter, P03/P04 work, or upstream pin changes.
