@@ -49,6 +49,8 @@ Nine owner-requested live programmatic checks passed at cfc75d6 and the owner co
 
 ## P03: MVP
 
+Owner explicitly approved the drawing-management assignment on 2026-12-15. Isolated synthetic practice extension implemented in `p03/`; see PROGRESS.md and manual-tests/P03_DRAWINGS.md. The original broader parser/presets and legacy P02 checklist items are not silently marked complete. All current P03 live acceptance remains open.
+
 | ID | Task | Depends | Acceptance criteria | Status |
 |---|---|---|---|---|
 | P03-01 | Extension skeleton (MV3, `scripting`, `storage`, confirmed host) | P02-06 | Loads unpacked without errors | ☐ |

@@ -9,7 +9,7 @@ async function runP03(req, winArg, clock) {
   const id=x=>typeof x==='string'&&/^[A-Za-z0-9_.:/-]{1,160}$/.test(x);
   const entity=x=>id(x)&&x.length<=128&&!x.includes('/');
   const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
-  const token=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
+  const token=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(x);
   const label=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._:/()+-]{0,59}$/.test(x);
   const price=x=>typeof x==='number'&&x>0&&x<=1000000&&Number.isSafeInteger(x*4);
   const cats=['prior-day','london','overnight','premarket','support','resistance','liquidity'];

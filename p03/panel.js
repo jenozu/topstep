@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id);
 const key='p03OwnershipV1', pref='p03CategoriesV1';
 const tabId=/^#\d+$/.test(location.hash)?Number(location.hash.slice(1)):null;
 let latest=null,busy=false;
+const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const report=r=>{$('result').textContent=JSON.stringify(r,null,2);};
 function selections(){return [...$('categories').querySelectorAll('input:checked')].map(x=>x.value);}
 function safeRegistry(r){
@@ -12,7 +13,7 @@ function safeRegistry(r){
   const id=x=>typeof x==='string'&&/^[A-Za-z0-9_.:/-]{1,160}$/.test(x);
   if(!keys(r,'version generation baseline entries')||r.version!==1||!hash(r.generation)||!hash(r.baseline)||!Array.isArray(r.entries)||r.entries.length>100)throw Error('Invalid registry response');
   const entries=r.entries.map(e=>{
-    if(!keys(e,'id entity token')||!id(e.id)||!id(e.entity)||e.entity.length>128||e.entity.includes('/')||typeof e.token!=='string'||!/^[a-f0-9-]{36}$/.test(e.token))throw Error('Invalid registry entry');
+    if(!keys(e,'id entity token')||!id(e.id)||!id(e.entity)||e.entity.length>128||e.entity.includes('/')||typeof e.token!=='string'||!uuid.test(e.token))throw Error('Invalid registry entry');
     return {id:e.id,entity:e.entity,token:e.token};
   });
   for(const k of ['id','entity','token'])if(new Set(entries.map(e=>e[k])).size!==entries.length)throw Error('Duplicate registry entry');
@@ -32,6 +33,7 @@ if(tabId===null){
   for(const c of P03.categories){
     const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.value=c;i.checked=true;l.append(i,document.createTextNode(' '+c));$('categories').append(l);
   }
+  setInterval(()=>{$('lease').textContent=latest?(Date.now()<latest.expiresAt?'Synthetic lease expires '+new Date(latest.expiresAt).toLocaleTimeString():'Expired — clear test lines explicitly.'):'No in-memory test payload. Inspect or Apply explicitly.';},1000);
   chrome.storage.local.get(pref).then(v=>{
     if(Array.isArray(v[pref])&&v[pref].every(c=>P03.categories.includes(c)))
       for(const i of $('categories').querySelectorAll('input'))i.checked=v[pref].includes(i.value);
@@ -47,7 +49,7 @@ async function act(mode){
       const tab=await chrome.tabs.get(tabId);
       if(!tab||new URL(tab.url).origin!=='https://topstepx.com'||!$('practice').checked)throw Error('PRACTICE_CONFIRMATION_REQUIRED');
       const saved=(await chrome.storage.local.get(key))[key]??null;
-      if(saved&&(saved.tabId!==tabId||typeof saved.pending!=='boolean'))throw Error('REGISTRY_BOUND_TO_ORIGINAL_TAB');
+      if(saved&&(Object.keys(saved).sort().join('|')!=='pending|registry|tabId'||saved.tabId!==tabId||typeof saved.pending!=='boolean'))throw Error('REGISTRY_BOUND_TO_ORIGINAL_TAB');
       const registry=saved?safeRegistry(saved.registry):null;
       const categories=selections();
       let payload=null;
@@ -67,11 +69,22 @@ async function act(mode){
       const r=out?.result;
       if(!r||typeof r.status!=='string')throw Error('NO_RESULT_RELOAD_REQUIRED');
       if(mode==='inspect'&&r.status==='READY'&&!saved){
-        await chrome.storage.local.set({[key]:{tabId,registry:safeRegistry(r.registry),pending:false}});
+        const initial=safeRegistry(r.registry);
+        if(initial.entries.length!==0)throw Error('REGISTRY_RESPONSE_MISMATCH');
+        await chrome.storage.local.set({[key]:{tabId,registry:initial,pending:false}});
       }else if(mode!=='inspect'){
         if(r.status==='SYNCED'){
           const next=safeRegistry(r.registry);
           if(next.baseline!==registry.baseline||(mode!=='restore'&&mode!=='clear'&&next.generation!==registry.generation))throw Error('REGISTRY_RESPONSE_MISMATCH');
+          const want=mode==='clear'?[]:payload.lines.filter(d=>categories.includes(d.category)).map(d=>d.id).sort();
+          if(JSON.stringify(next.entries.map(e=>e.id).sort())!==JSON.stringify(want))throw Error('REGISTRY_RESPONSE_MISMATCH');
+          if(next.generation===registry.generation){
+            for(const e of next.entries){
+              const old=registry.entries.find(x=>x.id===e.id);
+              if(old&&(old.entity!==e.entity||old.token!==e.token))throw Error('REGISTRY_RESPONSE_MISMATCH');
+              if(!old&&registry.entries.some(x=>x.entity===e.entity||x.token===e.token))throw Error('REGISTRY_RESPONSE_MISMATCH');
+            }
+          }
           if(mode==='clear'){
             if(next.entries.length)throw Error('CLEAR_NOT_VERIFIED');
             await chrome.storage.local.remove(key);
@@ -83,15 +96,17 @@ async function act(mode){
           latest=null;
         }else latest=null;
       }
+      if(mode==='inspect'&&r.status!=='READY')latest=null;
       // Do not retain or display page-supplied arbitrary fields.
       const clean={status:r.status};
       if(typeof r.error==='string'&&/^[A-Z_]+$/.test(r.error))clean.error=r.error;
       if(Number.isSafeInteger(r.count))clean.count=r.count;
       if(r.counts&&['created','updated','removed','unchanged'].every(k=>Number.isSafeInteger(r.counts[k])))clean.counts=Object.fromEntries(['created','updated','removed','unchanged'].map(k=>[k,r.counts[k]]));
+      if(['READY','RESTORE_REQUIRED','SYNCED'].includes(r.status))clean.baselineDigest=registry?.baseline??safeRegistry(r.registry).baseline;
       if(r.visual===true)clean.visualLabelConfirmationRequired=true;
       report(clean);
     });
-  }catch(e){latest=null;report({status:'STOPPED',error:'PANEL_OR_STORAGE_FAILURE',detail:'No automatic retry. Inspect original chart; if pending, reload then Inspect and explicitly Restore or Clear.'});}
+  }catch(e){latest=null;const known=['LOCK_UNAVAILABLE','ANOTHER_PANEL_ACTIVE','PRACTICE_CONFIRMATION_REQUIRED','REGISTRY_BOUND_TO_ORIGINAL_TAB','SYNTHETIC_ANCHOR_REQUIRED','FRESH_EXPLICIT_APPLY_REQUIRED','PREFLIGHT_REQUIRED','NO_RESULT_RELOAD_REQUIRED','REGISTRY_RESPONSE_MISMATCH','CLEAR_NOT_VERIFIED'];report({status:'STOPPED',error:known.includes(e?.message)?e.message:'PANEL_OR_STORAGE_FAILURE',detail:'No automatic retry. Inspect original chart; if pending, reload then Inspect and explicitly Restore or Clear.'});}
   finally{busy=false;for(const b of $('panel').querySelectorAll('button'))b.disabled=false;}
 }
 for(const mode of ['inspect','apply','refresh','restore','clear'])$(mode).onclick=()=>act(mode);

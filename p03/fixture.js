@@ -11,7 +11,7 @@ const P03=(()=>{
     ['bsl','liquidity','BSL',18,'#d4af37']
   ];
   function make(anchor,variant,now){
-    if(!Number.isSafeInteger(anchor*4)||anchor<=20||anchor>999980||![1,2].includes(variant)||!Number.isSafeInteger(now))throw Error('Invalid synthetic anchor or variant');
+    if(typeof anchor!=='number'||!Number.isSafeInteger(anchor*4)||anchor<=20||anchor>999980||![1,2].includes(variant)||!Number.isSafeInteger(now))throw Error('Invalid synthetic anchor or variant');
     return {version:1,source:'synthetic',contract:'MNQH27',issuedAt:now,expiresAt:now+300000,
       lines:specs.map(([key,category,label,offset,color])=>({id:'synthetic:MNQH27:'+key,category,label:'TEST '+label+(variant===2&&key==='pdh'?' UPDATED':''),price:anchor+offset+(variant===2&&key==='pdh'?0.25:0),color:variant===2&&key==='pdh'?'#ff8800':color,width:variant===2&&key==='pdh'?3:2,style:variant===2&&key==='pdh'?2:0}))};
   }
