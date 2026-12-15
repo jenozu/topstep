@@ -160,5 +160,5 @@ test('probe source is self-contained (no free references beyond window/URL/Date)
 test('console snippet is up to date with probe.js', async () => {
   const { buildSnippet } = await import('../scripts/build-snippet.mjs');
   const onDisk = readFileSync(path.join(__dirname, '../diagnostic/console-snippet.js'), 'utf8');
-  assert.equal(onDisk, buildSnippet(), 'run: node scripts/build-snippet.mjs');
+  assert.equal(onDisk.replace(/\r\n/g, '\n'), buildSnippet(), 'run: node scripts/build-snippet.mjs');
 });

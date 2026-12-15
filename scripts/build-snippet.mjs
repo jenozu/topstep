@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export function buildSnippet() {
   const probe = readFileSync(join(root, 'diagnostic/probe.js'), 'utf8')
+    .replace(/\r\n/g, '\n')
     .replace(/\nif \(typeof module[\s\S]*$/, '\n');
   return `// TopstepX Auto Levels — P01 READ-ONLY console diagnostic (generated; do not edit).
 // Paste into the DevTools Console of your TopstepX chart tab (top frame).
