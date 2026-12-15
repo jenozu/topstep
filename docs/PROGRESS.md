@@ -80,3 +80,5 @@ P01-05 remains open. The newer assignment permits a synthetic fallback only; see
 - [MOCK/STATIC, owner Windows] 42/42 tests passed at 6c0371e.
 - [LIVE, visual/owner] One blue assistant INITIAL horizontal line rendered at 26400; popup report lost on close, stop reason unknown. Owner refreshed; assistant line disappeared, layout visually unchanged. Full lifecycle and baseline fingerprint reload remain unverified.
 - Recovery 0.2.1: persistent extension test window, read-only baseline preflight, bounded assistant-only readback diagnostics, no relaxed checks or additional permissions. New tests pending exact-head verification.
+
+- [MOCK/STATIC, owner Windows] 44/44 at 485f3b1. [LIVE] 0.2.1 create returned unique assistant ID, 77 original IDs preserved, exact label/price/color/width/style readback. STOPPED because showLabel absent. 0.2.2 permits only absent visibility readback with explicit visual check; present false/malformed remains blocked. Preflight fingerprint bound to lifecycle. P02 not yet accepted.

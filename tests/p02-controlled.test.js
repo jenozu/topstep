@@ -1,5 +1,5 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{webcrypto}=require('node:crypto');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{webcrypto,createHash}=require('node:crypto');
 const {runP02}=require('../p02/adapter');
 const fixture=(opts={})=>{
   const user=Array.from({length:77},(_,i)=>'user'+i),shapes=new Map(user.map(id=>[id,null])),calls=[];
@@ -9,7 +9,7 @@ const fixture=(opts={})=>{
     getAllShapes:()=>[...shapes.keys()].map(id=>({id})),
     createShape:async(point,o)=>{calls.push('create');const id=opts.collision?'user0':'ours'+(++counter);if(opts.collision)return id;
       let p={...point},props={...o.overrides};if(opts.noMarker)props.text='missing';
-      shapes.set(id,{getPoints:()=>[{...p}],getProperties:()=>({...props}),setPoints:async a=>{calls.push('points');p={...a[0]};if(opts.switchOnUpdate)symbol='MNQM27';},setProperties:async a=>{calls.push('style');Object.assign(props,a);}});return id;},
+      shapes.set(id,{getPoints:()=>[{...p}],getProperties:()=>{const out={...props};if(opts.omitVisibility)delete out.showLabel;if(opts.falseVisibility)out.showLabel=false;if(opts.invalidVisibility)out.showLabel='true';if(opts.badStyle)out.linewidth=99;return out;},setPoints:async a=>{calls.push('points');p={...a[0]};if(opts.switchOnUpdate)symbol='MNQM27';},setProperties:async a=>{calls.push('style');Object.assign(props,a);}});return id;},
     getShapeById:id=>{assert.ok(!user.includes(id),'never read user shape');return shapes.get(id);},
     removeEntity:async id=>{assert.ok(!user.includes(id),'never remove user shape');calls.push('remove');shapes.delete(id);}
   };
@@ -18,7 +18,8 @@ const fixture=(opts={})=>{
   const w={location:{origin:'https://topstepx.com'},document:{querySelectorAll:()=>[frame]},crypto:webcrypto};w.top=w;
   return {w,shapes,calls,user};
 };
-const req={mode:'lifecycle',practiceConfirmed:true,leaveReloadLine:true,price:20000,updatedPrice:20010};
+const preflightDigest=createHash('sha256').update(JSON.stringify(Array.from({length:77},(_,i)=>'user'+i).sort())).digest('hex');
+const req={mode:'lifecycle',practiceConfirmed:true,leaveReloadLine:true,preflightDigest,price:20000,updatedPrice:20010};
 test('P02 serialized MAIN function: lifecycle, no duplicate, only own IDs, then read-only reload',async()=>{
  const f=fixture();const injected=Function('return ('+runP02.toString()+')')();
  const r=await injected(req,f.w);assert.equal(r.status,'RELOAD_REQUIRED',JSON.stringify(r));
@@ -61,4 +62,24 @@ test('failed ownership readback reports only bounded evidence and stops',async()
  assert.equal(r.error,'OWNERSHIP_LABEL_MISMATCH');assert.equal(r.lastCreatedIdConfirmed,true);assert.equal(r.lastReadback.labelMatches,false);
  assert.equal(r.lastReadback.price,req.price);assert.deepEqual(f.calls,['create']);assert.ok(f.user.every(id=>f.shapes.has(id)));
  assert.ok(!JSON.stringify(r).includes('"missing"'));
+});
+
+test('observed missing showLabel permits lifecycle with explicit visual confirmation requirement',async()=>{
+ const f=fixture({omitVisibility:true});const r=await runP02(req,f.w);
+ assert.equal(r.status,'RELOAD_REQUIRED',JSON.stringify(r));
+ assert.equal(r.visualLabelConfirmationRequired,true);
+ assert.equal(r.tests['P02-02_readback'].labelVisibility,'VISUAL_CONFIRMATION_REQUIRED');
+ assert.equal(r.tests['P02-04_style_update'].labelVisibility,'VISUAL_CONFIRMATION_REQUIRED');
+ assert.deepEqual(f.calls,['create','points','style','remove','create']);
+ assert.ok(f.user.every(id=>f.shapes.has(id)));
+});
+test('false or malformed visibility and incorrect style still stop before updates or removal',async()=>{
+ for(const opts of [{falseVisibility:true},{invalidVisibility:true},{badStyle:true}]){
+  const f=fixture(opts);const r=await runP02(req,f.w);
+  assert.equal(r.status,'STOPPED');assert.deepEqual(f.calls,['create']);assert.ok(f.user.every(id=>f.shapes.has(id)));
+ }
+});
+test('same count but changed preflight baseline prevents all mutations',async()=>{
+ const f=fixture();f.shapes.delete('user0');f.shapes.set('replacement',null);
+ const r=await runP02(req,f.w);assert.equal(r.error,'PREFLIGHT_BASELINE_CHANGED');assert.deepEqual(f.calls,[]);
 });

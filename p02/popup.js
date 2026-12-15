@@ -2,7 +2,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const tabId=/^#\d+$/.test(location.hash)?Number(location.hash.slice(1)):null;
-let busy=false,last='',armed=false,spent=false;
+let busy=false,last='',armed=false,spent=false,preflightDigest=null;
 function buttons(){
   $('preflight').disabled=busy||spent;
   $('run').disabled=busy||!armed||spent;
@@ -30,7 +30,7 @@ async function run(mode){
     const request={mode,practiceConfirmed:true};
     if(mode==='lifecycle'){
       if(!$('reloadLine').checked||!$('price').value||!$('updated').value)throw Error();
-      Object.assign(request,{leaveReloadLine:true,price:Number($('price').value),updatedPrice:Number($('updated').value)});
+      Object.assign(request,{leaveReloadLine:true,preflightDigest,price:Number($('price').value),updatedPrice:Number($('updated').value)});
       spent=true;armed=false;
     }else if(mode==='reload'){
       request.receipt=JSON.parse($('receipt').value);
@@ -40,7 +40,10 @@ async function run(mode){
     const result=r&&r.result||{status:'STOPPED',error:'NO_RESULT'};
     last=JSON.stringify(result,null,2);
     $('result').textContent=last;
-    if(mode==='preflight')armed=result.status==='PREFLIGHT_READY';
+    if(mode==='preflight'){
+      armed=result.status==='PREFLIGHT_READY'&&/^[0-9a-f]{64}$/.test(result.baselineDigest);
+      preflightDigest=armed?result.baselineDigest:null;
+    }
     if(result.status==='RELOAD_REQUIRED')$('receipt').value=last;
   }catch(_){
     armed=false;

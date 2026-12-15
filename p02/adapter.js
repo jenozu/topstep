@@ -1,6 +1,6 @@
 async function runP02(request, winArg) {
   'use strict';
-  const w=winArg||window, report={version:'0.2.1',symbol:'MNQH27',tests:{},status:'STOPPED'};
+  const w=winArg||window, report={version:'0.2.2',symbol:'MNQH27',tests:{},status:'STOPPED'};
   const fail=code=>{const e=new Error(code);e.p02=true;throw e;};
   const require=(ok,code)=>{if(!ok)fail(code);};
   const validId=id=>typeof id==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(id);
@@ -70,11 +70,18 @@ async function runP02(request, winArg) {
       color:props?normalizeColor(props.linecolor):null,
       width:props?safeNumber(props.linewidth):null,
       style:props?safeNumber(props.linestyle):null,
-      showLabel:props&&typeof props.showLabel==='boolean'?props.showLabel:null
+      showLabel:props&&typeof props.showLabel==='boolean'?props.showLabel:null,
+      labelVisibility:props&&typeof props==='object'&&!('showLabel' in props)?'VISUAL_CONFIRMATION_REQUIRED':props&&props.showLabel===true?'READBACK_TRUE':'UNEXPECTED_READBACK'
     };
     require(props&&props.text===spec.text,'OWNERSHIP_LABEL_MISMATCH');
     require(Array.isArray(points)&&points.length===1&&points[0].price===spec.price,'PRICE_READBACK_MISMATCH');
-    if(full)require(normalizeColor(props.linecolor)===spec.color&&props.linewidth===spec.width&&props.linestyle===spec.style&&props.showLabel===true,'STYLE_READBACK_MISMATCH');
+    if(full){
+      require(normalizeColor(props.linecolor)===spec.color&&props.linewidth===spec.width&&props.linestyle===spec.style,'STYLE_READBACK_MISMATCH');
+      // Observed TT v33 returns the exact text but omits showLabel entirely.
+      // Absence is not proof of visibility; a present false or malformed value still stops.
+      require(!('showLabel' in props)||props.showLabel===true,'LABEL_VISIBILITY_READBACK_MISMATCH');
+      if(!('showLabel' in props))report.visualLabelConfirmationRequired=true;
+    }
     return shape;
   };
   const createOnce=async spec=>{
@@ -123,6 +130,7 @@ async function runP02(request, winArg) {
     require(baseline.length===77,'EXPECTED_77_DRAWINGS');
     require(validPrice(request.price)&&validPrice(request.updatedPrice)&&request.price!==request.updatedPrice,'INVALID_TEST_PRICES');
     report.baselineDigest=await fingerprint(baseline);exact(null);
+    require(typeof request.preflightDigest==='string'&&request.preflightDigest===report.baselineDigest,'PREFLIGHT_BASELINE_CHANGED');
     const marker='ASSISTANT P02 '+w.crypto.randomUUID();
     report.marker=marker;
     const time=Math.floor(Date.now()/1000);
@@ -132,7 +140,7 @@ async function runP02(request, winArg) {
     phase='create';
     const id=await createOnce(initial);
     check('P02-01_create',{id,shape:'horizontal_line'});
-    check('P02-02_readback',{price:initial.price,label:initial.text,color:initial.color,width:initial.width,style:initial.style});
+    check('P02-02_readback',{price:initial.price,label:initial.text,color:initial.color,width:initial.width,style:initial.style,labelVisibility:report.lastReadback.labelVisibility});
     phase='update_price';
     const shape=verify(initial);
     await shape.setPoints([{time:initial.time,price:priceUpdate.price}]);
@@ -140,7 +148,7 @@ async function runP02(request, winArg) {
     phase='update_style';
     const shape2=verify(priceUpdate);
     await shape2.setProperties({text:updated.text,linecolor:updated.color,textcolor:updated.color,linewidth:updated.width,linestyle:updated.style,showLabel:true});
-    verify(updated);check('P02-04_style_update',{label:updated.text,color:updated.color,width:updated.width,style:updated.style});
+    verify(updated);check('P02-04_style_update',{label:updated.text,color:updated.color,width:updated.width,style:updated.style,labelVisibility:report.lastReadback.labelVisibility});
     phase='duplicate';
     require(await createOnce(updated)===id,'DUPLICATE_ID_CHANGED');
     check('P02-05_duplicate',{sameId:true,count:ids().length});
