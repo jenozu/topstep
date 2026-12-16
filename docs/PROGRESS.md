@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-16_
 
 ## Current phase
 
@@ -14,7 +14,8 @@ _Last updated: 2026-12-15_
 | P01 Chart compatibility | ☑ Accepted for MNQ | Owner report and authorization below |
 | P02 Proof of concept | ☑ Owner-requested 9/9 live checks accepted | Final visual confirmation received; legacy checklist gaps remain |
 | P03 | ◐ Implementation checkpoint | Synthetic practice-only manager; exact-head CI and owner acceptance pending |
-| P04–P06 | ☐ Not started | none |
+| P04 | ◐ Offline implementation only | B05 synthetic draft; B06 gated |
+| P05–P06 | ☐ Not started | none |
 | P07 | Planning only | none |
 
 ## P00 evidence
@@ -99,3 +100,7 @@ P03 first implementation `56de9f1b8fced9074b0d082fe52fba3fdd969e64`: [CI 4961523
 
 - [LIVE, owner reported] Step 1 accepted at 1aaac118822fe7d3e6151ded37d6d89966fdc868 (60 Node / 7 Python; PR CI 49622499787 and push CI 49622489299 passed). Extension opened; initial read-only Inspect returned INVALID_REGISTRY. No mutation commands performed. Step 3 blocked; preserve chart and storage.
 - Root-cause hypothesis: Chromium argument conversion may strip explicit null registry. Prior mocks bypassed the real boundary. P03 0.3.1 uses JSON string transport and rejects malformed present storage; registry schema and ownership verification unchanged. New Node and real MV3 mock-browser regressions require exact-head CI and owner confirmation. P04 agent: hold; transport now string; no upstream edits or P04 work.
+
+## P04 B05 isolated offline checkpoint (2026-12-16)
+
+P03 baseline f5f2e574; independent mock-only context adapter and reconciliation on feat/live-first-p04-contextual-sync. See [P04 handoff](P04_CONTEXTUAL_SYNC_HANDOFF.md). No actual activation; B06 blocked by P03 owner acceptance, accepted upstream publication/lease metadata and scoped transport authorization. P05 not started. Exact-head CI required; earlier full P04 workflow 49844215399 succeeded at 73d703a4. The earlier P03 hold remains applicable to actual browser integration, not this owner-authorized offline branch.
