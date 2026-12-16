@@ -63,6 +63,16 @@ jobs:
           )
           for rule, count in sorted(counts.items()):
               print(f"Rule {rule}: {count}")
+          # Emit only known tracked filenames plus strictly validated commit/line metadata.
+          # Never emit Secret, Match, Description, Author, Email or other report fields.
+          allowed_paths = set([".github/workflows/a06-history-scan.yml",".github/workflows/live-first-drawings.yml",".gitignore","AGENTS.md","CLAUDE.md","README.md","THIRD_PARTY_NOTICES.md","diagnostic/console-snippet.js","diagnostic/manifest.json","diagnostic/popup.css","diagnostic/popup.html","diagnostic/popup.js","diagnostic/probe.js","docs/A06_SECURITY.md","docs/ARCHITECTURE.md","docs/CHANGELOG.md","docs/LIVE_FIRST_DRAWING_HANDOFF.md","docs/MASTER_PLAN.md","docs/P02_LIVE_VERIFICATION.md","docs/P04_CONTEXTUAL_SYNC_HANDOFF.md","docs/PRD.md","docs/PROGRESS.md","docs/REFERENCE_REPO_ANALYSIS.md","docs/SECURITY.md","docs/TEST_PLAN.md","docs/manual-tests/P01_COMPATIBILITY.md","docs/manual-tests/P02_CONTROLLED.md","docs/manual-tests/P03_DRAWINGS.md","live_first/demo.css","live_first/demo.html","live_first/demo.js","live_first/dependencies.json","live_first/export.py","live_first/fixtures/ready.json","live_first/sync.js","live_first/test_export.py","live_first/vendor/live_contracts.py","live_first/vendor/v1.schema.json","p02/adapter.js","p02/manifest.json","p02/popup.html","p02/popup.js","p03/adapter.js","p03/fixture.js","p03/manifest.json","p03/panel.html","p03/panel.js","p04/contextual.py","p04/contracts_pr39.py","p04/mock-adapter.js","p04/mock-sync.js","p04/test_contextual.py","package.json","requirements.txt","scripts/build-snippet.mjs","tests/browser/live-first-fixture.js","tests/browser/mock-page-check.js","tests/browser/p03-extension-check.js","tests/browser/p04-extension-check.js","tests/live-first-sync.test.js","tests/manifest-audit.test.js","tests/p02-controlled.test.js","tests/p03-drawings.test.js","tests/p03-panel.test.js","tests/p04-sync.test.js","tests/probe.test.js"])
+          for row in findings:
+              commit = str(row.get("Commit", ""))
+              path = str(row.get("File", ""))
+              line = row.get("StartLine")
+              if re.fullmatch(r"[0-9a-f]{40}", commit) and isinstance(line, int) and line > 0:
+                  location = path if path in allowed_paths else "[historical path withheld]"
+                  print(f"Candidate location: {commit} {location}:{line}")
           if code == 17 or findings:
               print("Candidate findings require private owner-side review; no raw report uploaded.")
               sys.exit(1)
