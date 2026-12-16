@@ -14,11 +14,11 @@ const sameSet=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort(
 const unique=a=>new Set(a).size===a.length;
 function check(ok,code){if(!ok)throw Error(code);}
 function meta(m){
-  check(keys(m,'snapshot_id session_id contract_id contract symbol namespace metadata_verified rollover_id trading_date asOf analysisAt sequence revision supersedes_id issuedAt originalExpiresAt digest'),'INVALID_META');
+  check(keys(m,'snapshot_id session_id contract_id contract symbol namespace data_source metadata_verified rollover_id trading_date asOf analysisAt sequence revision supersedes_id issuedAt providerObservedAt completedAt providerExpiresAt serverLeaseExpiresAt completedExpiresAt originalExpiresAt digest'),'INVALID_META');
   check([m.snapshot_id,m.session_id,m.contract_id,m.rollover_id].every(id)&&quarter(m.contract)&&m.symbol==='MNQ'&&hash(m.digest)&&/^\d{4}-\d{2}-\d{2}$/.test(m.trading_date),'INVALID_META_IDENTITY');
-  check((m.namespace==='synthetic'&&m.metadata_verified===false&&m.contract_id.startsWith('SYNTH:MNQ:'))||
-    (['projectx_history','projectx_live'].includes(m.namespace)&&m.metadata_verified===true&&m.contract_id.startsWith('CON.F.US.MNQ.')),'INVALID_NAMESPACE');
-  check([m.asOf,m.analysisAt,m.issuedAt,m.originalExpiresAt,m.sequence,m.revision].every(integer)&&m.sequence>0&&m.asOf<=m.analysisAt&&m.analysisAt<=m.issuedAt&&m.issuedAt<m.originalExpiresAt,'INVALID_META_CLOCK');
+  check((m.namespace==='synthetic'&&m.data_source==='synthetic'&&m.metadata_verified===false&&m.contract_id.startsWith('SYNTH:MNQ:'))||
+    (m.namespace==='projectx'&&['projectx_history','projectx_live'].includes(m.data_source)&&m.metadata_verified===true&&m.contract_id==='CON.F.US.MNQ.'+m.contract.slice(3)),'INVALID_NAMESPACE');
+  check([m.asOf,m.analysisAt,m.issuedAt,m.providerObservedAt,m.completedAt,m.providerExpiresAt,m.serverLeaseExpiresAt,m.completedExpiresAt,m.originalExpiresAt,m.sequence,m.revision].every(integer)&&m.sequence>0&&m.completedAt<=m.providerObservedAt&&m.providerObservedAt<=m.asOf&&m.asOf<=m.analysisAt&&m.analysisAt<=m.issuedAt&&m.issuedAt<m.originalExpiresAt&&m.originalExpiresAt===Math.min(m.providerExpiresAt,m.serverLeaseExpiresAt,m.completedExpiresAt),'INVALID_META_CLOCK');
   check(m.revision===0?m.supersedes_id===null:id(m.supersedes_id)&&m.supersedes_id!==m.snapshot_id,'INVALID_REVISION');
 }
 function registry(r){
@@ -44,10 +44,11 @@ function order(m,old){
   }else check(m.revision===0&&m.issuedAt>old.issuedAt&&(m.asOf>old.asOf||m.contract_id!==old.contract_id||m.rollover_id!==old.rollover_id),'OUT_OF_ORDER_TRANSITION');
 }
 function plan(raw,expected,now,old){
-  const p=copy(raw);check(keys(p,'meta payload unavailable unsupported_zones states'),'INVALID_PLAN');
+  const p=copy(raw);check(keys(p,'meta payload unavailable unsupported_zones states response'),'INVALID_PLAN');
   const m=p.meta,d=p.payload;meta(m);
-  check(expected&&['symbol','namespace','metadata_verified','contract','contract_id','rollover_id','session_id','trading_date'].every(k=>expected[k]===m[k]),'EXACT_IDENTITY_MISMATCH');
-  check(keys(d,'version source contract issuedAt expiresAt lines')&&d.version===1&&d.source==='synthetic'&&d.contract===m.contract&&d.issuedAt===m.issuedAt&&integer(d.expiresAt)&&d.expiresAt<=m.originalExpiresAt&&d.expiresAt-d.issuedAt<=300000,'INVALID_PAYLOAD_CLOCK');
+  check(keys(p.response,'at expiresAt')&&integer(p.response.at)&&integer(p.response.expiresAt)&&m.issuedAt<=p.response.at&&p.response.at<=now&&p.response.at<p.response.expiresAt&&p.response.expiresAt<=Math.min(m.providerExpiresAt,m.serverLeaseExpiresAt),'INVALID_RESPONSE_CLOCK');
+  check(expected&&['symbol','namespace','data_source','metadata_verified','contract','contract_id','rollover_id','session_id','trading_date'].every(k=>expected[k]===m[k]),'EXACT_IDENTITY_MISMATCH');
+  check(keys(d,'version source contract issuedAt expiresAt lines')&&d.version===1&&d.source==='synthetic'&&d.contract===m.contract&&d.issuedAt===m.issuedAt&&integer(d.expiresAt)&&d.expiresAt<=Math.min(m.originalExpiresAt,p.response.expiresAt)&&d.expiresAt-d.issuedAt<=300000,'INVALID_PAYLOAD_CLOCK');
   check(Array.isArray(d.lines)&&d.lines.length<=100&&Array.isArray(p.unavailable)&&unique(p.unavailable)&&p.unavailable.every(c=>cats.includes(c))&&Array.isArray(p.unsupported_zones)&&unique(p.unsupported_zones)&&p.unsupported_zones.every(id),'INVALID_CATEGORIES');
   const ids=[];
   for(const l of d.lines){
