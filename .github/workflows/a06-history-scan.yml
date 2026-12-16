@@ -1,0 +1,91 @@
+name: A06 redacted historical secret scan
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/a06-history-scan.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'security/a06-')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Obtain checksum-pinned Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check --status
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan fetched reachable Git history; counts only
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          # Explicit default configuration; do not trust historical repo suppression rules.
+          printf '[extend]\nuseDefault = true\n' > "$RUNNER_TEMP/a06-gitleaks.toml"
+          echo "Reachable commit count: $(git rev-list --all --count)"
+          echo "Fetched reference count: $(git for-each-ref --format='%(refname)' | wc -l)"
+          set +e
+          "$RUNNER_TEMP/gitleaks" git . --config "$RUNNER_TEMP/a06-gitleaks.toml" --log-opts="--all --full-history" --redact=100 --report-format=json --report-path="$RUNNER_TEMP/a06-findings.json" --exit-code=17 --no-banner > "$RUNNER_TEMP/a06-scanner.log" 2>&1
+          result=$?
+          set -e
+          python - "$result" "$RUNNER_TEMP/a06-findings.json" <<'PY'
+          import collections
+          import json
+          import pathlib
+          import re
+          import sys
+          code = int(sys.argv[1])
+          if code not in (0, 17):
+              print("Scanner execution failed; no sensitive diagnostics published.")
+              sys.exit(2)
+          report = pathlib.Path(sys.argv[2])
+          if not report.is_file():
+              print("Expected report missing; scan not accepted.")
+              sys.exit(2)
+          findings = json.loads(report.read_text(encoding="utf-8"))
+          if not isinstance(findings, list):
+              print("Unexpected report format; scan not accepted.")
+              sys.exit(2)
+          print(f"Historical candidate findings: {len(findings)}")
+          counts = collections.Counter(
+              rule if re.fullmatch(r"[A-Za-z0-9_-]{1,80}", rule) else "other"
+              for row in findings
+              for rule in [str(row.get("RuleID", "unknown"))]
+          )
+          for rule, count in sorted(counts.items()):
+              print(f"Rule {rule}: {count}")
+          # Emit only known tracked filenames plus strictly validated commit/line metadata.
+          # Never emit Secret, Match, Description, Author, Email or other report fields.
+          allowed_paths = set([".github/workflows/a06-history-scan.yml",".github/workflows/live-first-drawings.yml",".gitignore","AGENTS.md","CLAUDE.md","README.md","THIRD_PARTY_NOTICES.md","diagnostic/console-snippet.js","diagnostic/manifest.json","diagnostic/popup.css","diagnostic/popup.html","diagnostic/popup.js","diagnostic/probe.js","docs/A06_SECURITY.md","docs/ARCHITECTURE.md","docs/CHANGELOG.md","docs/LIVE_FIRST_DRAWING_HANDOFF.md","docs/MASTER_PLAN.md","docs/P02_LIVE_VERIFICATION.md","docs/P04_CONTEXTUAL_SYNC_HANDOFF.md","docs/PRD.md","docs/PROGRESS.md","docs/REFERENCE_REPO_ANALYSIS.md","docs/SECURITY.md","docs/TEST_PLAN.md","docs/manual-tests/P01_COMPATIBILITY.md","docs/manual-tests/P02_CONTROLLED.md","docs/manual-tests/P03_DRAWINGS.md","live_first/demo.css","live_first/demo.html","live_first/demo.js","live_first/dependencies.json","live_first/export.py","live_first/fixtures/ready.json","live_first/sync.js","live_first/test_export.py","live_first/vendor/live_contracts.py","live_first/vendor/v1.schema.json","p02/adapter.js","p02/manifest.json","p02/popup.html","p02/popup.js","p03/adapter.js","p03/fixture.js","p03/manifest.json","p03/panel.html","p03/panel.js","p04/contextual.py","p04/contracts_pr39.py","p04/mock-adapter.js","p04/mock-sync.js","p04/test_contextual.py","package.json","requirements.txt","scripts/build-snippet.mjs","tests/browser/live-first-fixture.js","tests/browser/mock-page-check.js","tests/browser/p03-extension-check.js","tests/browser/p04-extension-check.js","tests/live-first-sync.test.js","tests/manifest-audit.test.js","tests/p02-controlled.test.js","tests/p03-drawings.test.js","tests/p03-panel.test.js","tests/p04-sync.test.js","tests/probe.test.js"])
+          for row in findings:
+              commit = str(row.get("Commit", ""))
+              path = str(row.get("File", ""))
+              line = row.get("StartLine")
+              if re.fullmatch(r"[0-9a-f]{40}", commit) and isinstance(line, int) and line > 0:
+                  location = path if path in allowed_paths else "[historical path withheld]"
+                  print(f"Candidate location: {commit} {location}:{line}")
+          # Exact immutable historical occurrence reviewed as a Chrome local-storage
+          # namespace, not a credential. No rule-wide or path-wide suppression.
+          reviewed = {
+              ("56de9f1b8fced9074b0d082fe52fba3fdd969e64", "p03/panel.js", 4, "generic-api-key"),
+          }
+          unreviewed = [
+              row for row in findings
+              if (row.get("Commit"), row.get("File"), row.get("StartLine"), row.get("RuleID")) not in reviewed
+          ]
+          print(f"Reviewed noncredential candidates: {len(findings) - len(unreviewed)}")
+          print(f"Unreviewed candidates: {len(unreviewed)}")
+          if unreviewed or (code == 17 and not findings):
+              print("Candidate findings require private owner-side review; no raw report uploaded.")
+              sys.exit(1)
+          print("No unreviewed candidates detected in fetched reachable history by this scanner.")
+          PY

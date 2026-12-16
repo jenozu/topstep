@@ -39,3 +39,16 @@ test('no remote code or external URLs loaded by the popup', () => {
   assert.ok(!/href="https?:/i.test(html));
   assert.ok(!/\beval\s*\(|new Function/.test(source));
 });
+
+
+for (const [directory, permissions] of [['p02', ['scripting']], ['p03', ['scripting', 'storage']]]) {
+  test(directory + ' manifest retains narrow extension capabilities', () => {
+    const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', directory, 'manifest.json'), 'utf8'));
+    assert.equal(m.manifest_version, 3);
+    assert.deepEqual(m.permissions, permissions);
+    assert.deepEqual(m.host_permissions, ['https://topstepx.com/*']);
+    for (const key of ['optional_permissions', 'optional_host_permissions', 'background', 'content_scripts', 'externally_connectable', 'web_accessible_resources', 'devtools_page']) {
+      assert.equal(m[key], undefined, 'unexpected capability: ' + key);
+    }
+  });
+}
