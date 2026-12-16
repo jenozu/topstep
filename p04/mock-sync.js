@@ -51,7 +51,7 @@ function plan(raw,expected,now,old){
   }
   check(unique(ids)&&p.states&&typeof p.states==='object'&&!Array.isArray(p.states)&&sameSet(Object.keys(p.states),ids)&&ids.every(x=>['active','final','developing','untouched','approached','mitigated'].includes(p.states[x]))&&p.unsupported_zones.every(x=>!ids.includes(x)),'INVALID_LIFECYCLE');
   order(m,old?.last??null);
-  if(old?.last?.snapshot_id===m.snapshot_id)d.expiresAt=Math.min(d.expiresAt,old.expiresAt);
+  if(old?.last?.snapshot_id===m.snapshot_id){check(!old.blocked,'INVALIDATED_SNAPSHOT');d.expiresAt=Math.min(d.expiresAt,old.expiresAt);}
   check(integer(now)&&d.issuedAt<=now&&now<d.expiresAt,'EXPIRED_PUBLICATION');
   return p;
 }
@@ -79,7 +79,7 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
   async function read(){
     const j=await store.read();
     if(j===null)return null;
-    check(keys(j,'registry pending contract last expiresAt')&&typeof j.pending==='boolean'&&quarter(j.contract),'INVALID_JOURNAL');
+    check(keys(j,'registry pending contract last expiresAt blocked')&&typeof j.pending==='boolean'&&typeof j.blocked==='boolean'&&quarter(j.contract),'INVALID_JOURNAL');
     registry(j.registry);
     if(j.last!==null){meta(j.last);check(integer(j.expiresAt)&&j.expiresAt<=j.last.originalExpiresAt,'INVALID_WATERMARK');}
     else check(j.expiresAt===null,'INVALID_WATERMARK');
@@ -92,14 +92,15 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
   async function clear(j,why){
     latest=null;status='STALE_OR_UNCERTAIN';
     if(!j)return {status:why,current:false,owned:0};
-    await store.write({...j,pending:true});
+    const blocked={...j,blocked:true};
+    await store.write({...blocked,pending:true});
     const r=await invoke(j,'clear',j.contract,null,[]);
     if(r.status!=='SYNCED'){
-      if(r.status==='STOPPED'&&r.attempted===false)await store.write(j);
+      if(r.status==='STOPPED'&&r.attempted===false)await store.write(blocked);
       return {status:'STOPPED',error:r.error,current:false};
     }
     const next=verifyResult(r,j.registry,[],'clear');
-    await store.write({...j,registry:next,pending:false});
+    await store.write({...blocked,registry:next,pending:false});
     status=why;return {status:why,current:false,counts:r.counts};
   }
   async function apply(raw,categories,mode){
@@ -116,7 +117,7 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
       }
     }catch(e){const result=await clear(j,'REJECTED_CLEARED');return {...result,rejection:e.message};}
     latest=null;status='STALE_OR_UNCERTAIN';
-    const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true};
+    const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false};
     // Persist watermark before invoking, but retain old chart contract until a verified result.
     await store.write(candidate);
     const r=await invoke(j,mode,p.meta.contract,p.payload,categories);
@@ -141,7 +142,7 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
       const r=await invoke(j,'inspect',contract,null,[]);
       if(!j&&r.status==='READY'){
         const next=registry(r.registry);check(next.entries.length===0,'INVALID_INITIAL_REGISTRY');
-        await store.write({registry:next,pending:false,contract,last:null,expiresAt:null});
+        await store.write({registry:next,pending:false,contract,last:null,expiresAt:null,blocked:false});
       }
       if(r.status!=='READY'){latest=null;status='STALE_OR_UNCERTAIN';}
       return {status:r.status,error:r.error,current:false};
@@ -154,10 +155,10 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
     }),
     invalidate:()=>locked(async()=>clear(await read(),'INVALIDATED_CLEARED')),
     expire:()=>locked(async()=>{
-      if(latest&&clock()<latest.payload.expiresAt)return {status:'MOCK_CURRENT',current:true};
+      if(latest&&clock()<latest.payload.expiresAt&&['contract','contract_id','rollover_id','session_id','trading_date','namespace'].every(k=>expectedIdentity()?.[k]===latest.meta[k]))return {status:'MOCK_CURRENT',current:true};
       return clear(await read(),'EXPIRED_CLEARED');
     }),
-    view:()=>({status:latest&&clock()>=latest.payload.expiresAt?'EXPIRED':status,current:status==='MOCK_CURRENT'&&!!latest&&clock()<latest.payload.expiresAt})
+    view:()=>{const current=status==='MOCK_CURRENT'&&!!latest&&clock()<latest.payload.expiresAt&&['contract','contract_id','rollover_id','session_id','trading_date','namespace'].every(k=>expectedIdentity()?.[k]===latest.meta[k]);return {status:current?status:status==='MOCK_CURRENT'?'STALE_OR_UNCERTAIN':status,current};}
   });
 }
 module.exports={controller,plan,cats};
