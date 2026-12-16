@@ -1,6 +1,7 @@
 /* Offline P04 controller. No browser activation or transport; mock dependencies only. */
 'use strict';
 const {runP04Mock}=require('./mock-adapter');
+const {createHash}=require('node:crypto');
 const cats=['prior-day','london','overnight','premarket','support','resistance','liquidity'];
 const keys=(o,k)=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join('|')===k.split(' ').sort().join('|');
 const id=x=>typeof x==='string'&&/^[A-Za-z0-9_.:/-]{1,160}$/.test(x);
@@ -26,9 +27,13 @@ function registry(r){
   for(const k of ['id','entity','token'])check(unique(r.entries.map(e=>e[k])),'REGISTRY_COLLISION');
   return copy(r);
 }
+function projectionDigest(p){
+  const lines=p.payload.lines.map(l=>[l.id,l.category,l.label,l.price*4,l.color,l.width,l.style,p.states[l.id]]).sort((a,b)=>a[0].localeCompare(b[0]));
+  return createHash('sha256').update(JSON.stringify([lines,[...p.unavailable].sort(),[...p.unsupported_zones].sort()])).digest('hex');
+}
 function order(m,old){
   if(!old){check(m.revision===0,'UNKNOWN_REVISION_PARENT');return;}
-  if(m.snapshot_id===old.snapshot_id){check(JSON.stringify(m)===JSON.stringify(old),'CONFLICTING_DUPLICATE');return;}
+  if(m.snapshot_id===old.snapshot_id){check(Object.keys(m).every(k=>m[k]===old[k]),'CONFLICTING_DUPLICATE');return;}
   const scope=['contract_id','contract','rollover_id','namespace','session_id','trading_date'];
   const same=scope.every(k=>m[k]===old[k]);
   check(m.analysisAt>=old.analysisAt&&m.issuedAt>=old.issuedAt&&m.asOf>=old.asOf,'OUT_OF_ORDER');
@@ -46,12 +51,12 @@ function plan(raw,expected,now,old){
   check(Array.isArray(d.lines)&&d.lines.length<=100&&Array.isArray(p.unavailable)&&unique(p.unavailable)&&p.unavailable.every(c=>cats.includes(c))&&Array.isArray(p.unsupported_zones)&&unique(p.unsupported_zones)&&p.unsupported_zones.every(id),'INVALID_CATEGORIES');
   const ids=[];
   for(const l of d.lines){
-    check(keys(l,'id category label price color width style')&&id(l.id)&&/^drawing:[a-f0-9]{24}$/.test(l.id)&&cats.includes(l.category)&&!p.unavailable.includes(l.category)&&typeof l.label==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._:/()+-]{0,59}$/.test(l.label)&&Number.isSafeInteger(l.price*4)&&l.price>0&&l.price<=1000000&&/^#[a-f0-9]{6}$/.test(l.color)&&Number.isInteger(l.width)&&l.width>=1&&l.width<=4&&[0,1,2].includes(l.style),'INVALID_LINE');
+    check(keys(l,'id category label price color width style')&&id(l.id)&&/^drawing:[a-f0-9]{24}$/.test(l.id)&&cats.includes(l.category)&&!p.unavailable.includes(l.category)&&typeof l.label==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._:/()+-]{0,59}$/.test(l.label)&&typeof l.price==='number'&&Number.isSafeInteger(l.price*4)&&l.price>0&&l.price<=1000000&&/^#[a-f0-9]{6}$/.test(l.color)&&Number.isInteger(l.width)&&l.width>=1&&l.width<=4&&[0,1,2].includes(l.style),'INVALID_LINE');
     ids.push(l.id);
   }
   check(unique(ids)&&p.states&&typeof p.states==='object'&&!Array.isArray(p.states)&&sameSet(Object.keys(p.states),ids)&&ids.every(x=>['active','final','developing','untouched','approached','mitigated'].includes(p.states[x]))&&p.unsupported_zones.every(x=>!ids.includes(x)),'INVALID_LIFECYCLE');
   order(m,old?.last??null);
-  if(old?.last?.snapshot_id===m.snapshot_id){check(!old.blocked,'INVALIDATED_SNAPSHOT');d.expiresAt=Math.min(d.expiresAt,old.expiresAt);}
+  if(old?.last?.snapshot_id===m.snapshot_id){check(!old.blocked,'INVALIDATED_SNAPSHOT');check(projectionDigest(p)===old.projectionDigest,'CONFLICTING_PROJECTION');d.expiresAt=Math.min(d.expiresAt,old.expiresAt);}
   check(integer(now)&&d.issuedAt<=now&&now<d.expiresAt,'EXPIRED_PUBLICATION');
   return p;
 }
@@ -79,10 +84,10 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
   async function read(){
     const j=await store.read();
     if(j===null)return null;
-    check(keys(j,'registry pending contract last expiresAt blocked')&&typeof j.pending==='boolean'&&typeof j.blocked==='boolean'&&quarter(j.contract),'INVALID_JOURNAL');
+    check(keys(j,'registry pending contract last expiresAt blocked projectionDigest')&&typeof j.pending==='boolean'&&typeof j.blocked==='boolean'&&quarter(j.contract),'INVALID_JOURNAL');
     registry(j.registry);
-    if(j.last!==null){meta(j.last);check(integer(j.expiresAt)&&j.expiresAt<=j.last.originalExpiresAt,'INVALID_WATERMARK');}
-    else check(j.expiresAt===null,'INVALID_WATERMARK');
+    if(j.last!==null){meta(j.last);check(integer(j.expiresAt)&&j.expiresAt<=j.last.originalExpiresAt&&hash(j.projectionDigest),'INVALID_WATERMARK');}
+    else check(j.expiresAt===null&&j.projectionDigest===null,'INVALID_WATERMARK');
     return j;
   }
   async function invoke(j,mode,contract,payload,categories){
@@ -117,7 +122,7 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
       }
     }catch(e){const result=await clear(j,'REJECTED_CLEARED');return {...result,rejection:e.message};}
     latest=null;status='STALE_OR_UNCERTAIN';
-    const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false};
+    const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false,projectionDigest:projectionDigest(p)};
     // Persist watermark before invoking, but retain old chart contract until a verified result.
     await store.write(candidate);
     const r=await invoke(j,mode,p.meta.contract,p.payload,categories);
@@ -142,7 +147,7 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
       const r=await invoke(j,'inspect',contract,null,[]);
       if(!j&&r.status==='READY'){
         const next=registry(r.registry);check(next.entries.length===0,'INVALID_INITIAL_REGISTRY');
-        await store.write({registry:next,pending:false,contract,last:null,expiresAt:null,blocked:false});
+        await store.write({registry:next,pending:false,contract,last:null,expiresAt:null,blocked:false,projectionDigest:null});
       }
       if(r.status!=='READY'){latest=null;status='STALE_OR_UNCERTAIN';}
       return {status:r.status,error:r.error,current:false};
