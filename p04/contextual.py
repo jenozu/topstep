@@ -3,7 +3,8 @@
 The additional publication clock fields are a proposed B06 wire seam, NOT fields
 currently exposed by PR40. Only synthetic and provider-shaped mock fixtures enter.
 """
-from datetime import timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from copy import deepcopy
 import re
 
@@ -29,11 +30,10 @@ def time(value):
 
 def ms(t):
     # Never round a sub-millisecond expiration upward.
-    epoch = t - t.replace(year=1970, month=1, day=1, hour=0, minute=0,
-                          second=0, microsecond=0)
+    epoch = t - datetime(1970, 1, 1, tzinfo=timezone.utc)
     return (epoch.days * 86400 + epoch.seconds) * 1000 + epoch.microseconds // 1000
 
-def project(raw, *, expected_instrument, now):
+def _project(raw, *, expected_instrument, now):
     """Validate one detached current envelope; output an in-memory mock-only plan."""
     object_fields(raw, ("source", "envelope", "publication"), "p04.input")
     check(raw["source"] == "synthetic-runtime-fixture", "offline fixture required")
@@ -81,16 +81,31 @@ def project(raw, *, expected_instrument, now):
     expires = min(lease, provider_end, response_end, close + timedelta(seconds=bound))
     check(now < expires and ms(now) < ms(expires), "expired completed candle or lease")
     object_fields(c["readiness"], tuple(PAIRS), "p04.readiness")
+    day = date.fromisoformat(c['trading_date'])
+    prior = date.fromisoformat(c['previous_rth_date'])
+    check(prior < day and prior.weekday() < 5 and day.weekday() < 5, 'invalid session dates')
+    et = ZoneInfo('America/New_York')
+    def boundary(d, hhmm):
+        return datetime.fromisoformat(d.isoformat()+'T'+hhmm).replace(tzinfo=et)
+    # Approved fixed-ET windows from PR38; no holiday or omission inference.
+    windows = {'previous_day': (boundary(prior,'09:30'),boundary(prior,'16:00')),
+               'london': (boundary(day,'02:00'),boundary(day,'05:00')),
+               'overnight': (boundary(day-timedelta(days=1),'18:00'),boundary(day,'09:30')),
+               'premarket': (boundary(day,'04:00'),boundary(day,'09:30'))}
     reports, unavailable = {}, []
     for key, pair in PAIRS.items():
         r = c["readiness"][key]
         object_fields(r, ("start_utc", "end_utc", "status", "reason", "expected_minutes",
             "observed_minutes", "missing_minutes", "first_missing_utc", "known_at_utc"), "p04.window")
         start, end = time(r["start_utc"]), time(r["end_utc"])
-        check(start < end and r["status"] in ("final", "developing", "unavailable"), "invalid window")
+        check((start,end) == windows[key] and r["status"] in ("final", "developing", "unavailable"), "invalid window")
         n, seen, missing = (r[k] for k in ("expected_minutes","observed_minutes","missing_minutes"))
         check(all(type(x) is int and x >= 0 for x in (n,seen,missing)) and seen+missing == n,
               "window coverage inconsistent")
+        if missing:
+            check(r['first_missing_utc'] is not None and start <= time(r['first_missing_utc']) < min(end,cutoff), 'invalid first missing minute')
+        else:
+            check(r['first_missing_utc'] is None, 'unexpected missing timestamp')
         if r["status"] == "unavailable":
             check(isinstance(r["reason"],str) and r["reason"] and r["known_at_utc"] is None,
                   "unavailable window reason required")
@@ -110,7 +125,7 @@ def project(raw, *, expected_instrument, now):
     if "structural" in reasons or "liquidity" in reasons:
         unavailable.append("liquidity")
     check(isinstance(c["entries"],list) and len(c["entries"]) <= 100, "invalid contextual entries")
-    ids, pairs, lines, zones = set(), {}, [], []
+    ids, pairs, lines, zones, states = set(), {}, [], [], {}
     for item in c["entries"]:
         object_fields(item, ("category","level","drawing"), "p04.entry")
         category, l, d = item["category"], item["level"], item["drawing"]
@@ -152,6 +167,7 @@ def project(raw, *, expected_instrument, now):
         price = d["zone"]["lower"]
         check(0 < price <= 1000000 and price*4 % 1 == 0 and LABEL.fullmatch(l["label"]),
               "unsupported line price or label")
+        states[d['id']] = l['status']
         lines.append(dict(id=d["id"],category=cat,label=l["label"] + (" developing" if l["status"]=="developing" else ""),
                           price=price,color=COLORS[cat],width=2,style=2 if l["status"]=="developing" else 0))
         check(LABEL.fullmatch(lines[-1]["label"]), "unsupported lifecycle label")
@@ -162,7 +178,8 @@ def project(raw, *, expected_instrument, now):
     # Same snapshot duplicate may not extend any original deadline. Response
     # timestamps are not part of the drawing digest; original lease is.
     meta = dict(snapshot_id=s["snapshot_id"],session_id=s["session_id"],
-        contract_id=inst["contract_id"],contract=inst["contract_name"],
+        contract_id=inst["contract_id"],contract=inst["contract_name"],symbol=inst['symbol'],
+        namespace=inst['data_source'],metadata_verified=inst['metadata_verified'],
         rollover_id=inst["rollover_id"],trading_date=c["trading_date"],
         asOf=ms(cutoff),analysisAt=ms(analysis),sequence=s["sequence"],revision=s["revision"],
         supersedes_id=s["supersedes_id"],issuedAt=ms(issued),
@@ -172,4 +189,16 @@ def project(raw, *, expected_instrument, now):
     check(ms(expires)-ms(issued) <= 300000 and ms(expires)>ms(issued), "unsupported P03 lease")
     return deepcopy(dict(meta=meta, payload=dict(version=1,source="synthetic",
         contract=inst["contract_name"],issuedAt=ms(issued),expiresAt=ms(expires),lines=lines),
-        unavailable=sorted(set(unavailable)),unsupported_zones=zones))
+        unavailable=sorted(set(unavailable)),unsupported_zones=zones,states=states))
+
+
+def project(raw, *, expected_instrument, now):
+    """Normalize missing or malformed fixture fields to one rejection class."""
+    from .contracts_pr39 import ContractError
+    try:
+        return _project(raw, expected_instrument=expected_instrument, now=now)
+    except (KeyError, TypeError, AttributeError, OverflowError, ValueError) as exc:
+        if isinstance(exc, ContractError):
+            raise
+        raise ContractError('p04: malformed contextual publication') from exc
+
