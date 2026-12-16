@@ -44,8 +44,13 @@ Follow [docs/manual-tests/P01_COMPATIBILITY.md](docs/manual-tests/P01_COMPATIBIL
 
 ```
 npm test                               # mocked + static tests (Node ≥ 20, no install)
+python -m pip install -r requirements.txt                    # Python test dependency (tzdata; required on Windows)
+python -m unittest discover -s live_first -p 'test_*.py' -v  # Live First synthetic Python tests
 node tests/browser/mock-page-check.js  # mocked Chromium check (Playwright)
 ```
+
+Windows has no system time zone database, so the Python tests need the pinned
+`tzdata` package from `requirements.txt` to resolve `America/New_York`.
 
 Contributor and agent rules are in [AGENTS.md](AGENTS.md).
 
