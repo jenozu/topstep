@@ -16,7 +16,7 @@ function mock(){
  const frame={id:'tradingview_one',src:'blob:https://topstepx.com/one',contentWindow:{document:{},tradingViewApi:api}};
  const w={location:{origin:'https://topstepx.com'},document:{querySelectorAll:()=>[frame]},crypto:webcrypto};w.top=w;
  return {m,calls,user,setFail:x=>fail=x,setSymbol:x=>symbol=x,setNow:x=>current=x,reload:(keep=false)=>{frame.id+='x';frame.src+='x';frame.contentWindow.document={};if(!keep)for(const k of m.keys())if(!user.includes(k))m.delete(k);},
- act:(mode,registry=null,opts={})=>run({mode,registry,practiceConfirmed:true,pending:false,payload:P.make(26400,1,t),categories:P.categories,...opts},w,()=>current)};
+ act:(mode,registry=null,opts={})=>run(JSON.stringify({mode,registry,practiceConfirmed:true,pending:false,payload:P.make(26400,1,t),categories:P.categories,...opts}),w,()=>current)};
 }
 async function ready(f){const r=await f.act('inspect');a.equal(r.status,'READY');return r.registry;}
 async function apply(f,r,opts={}){const s=await f.act('apply',r,opts);a.equal(s.status,'SYNCED',JSON.stringify(s));return s;}
@@ -79,4 +79,15 @@ test('static P03 least permission and drawing-only surfaces',()=>{
  const m=require('../p03/manifest.json');a.deepEqual(m.permissions,['scripting','storage']);a.deepEqual(m.host_permissions,['https://topstepx.com/*']);a.equal(m.background,undefined);a.equal(m.content_scripts,undefined);
  const src=['adapter.js','panel.js','fixture.js'].map(n=>fs.readFileSync(require.resolve('../p03/'+n),'utf8')).join('\n');
  a.ok(!/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|localStorage|sessionStorage|document\.cookie|placeOrder|cancelOrder|modifyOrder|removeAllShapes|userapi\.topstepx/i.test(src));
+});
+
+test('strict wire decoding: omitted and malformed registry stop before chart discovery',async()=>{
+ const req={mode:'inspect',practiceConfirmed:true,pending:false,payload:null,categories:P.categories};
+ const inaccessible={get top(){throw Error('chart touched');}};
+ for(const wire of [JSON.stringify(req),JSON.stringify({...req,registry:false}),JSON.stringify({...req,registry:{}})]){
+  const result=await run(wire,inaccessible,()=>t);a.equal(result.error,'INVALID_REGISTRY');a.equal(result.attempted,false);
+ }
+ for(const wire of [req,'{',null]){const result=await run(wire,inaccessible,()=>t);a.equal(result.error,'INVALID_REQUEST_TRANSPORT');a.equal(result.attempted,false);}
+ const f=mock();a.equal((await f.act('inspect')).status,'READY');
+ a.equal((await f.act('apply')).error,'PREFLIGHT_REQUIRED');a.deepEqual(f.calls,[]);
 });

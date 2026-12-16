@@ -1,6 +1,6 @@
 /* P03: self-contained MAIN drawing transaction. P02 identity, marker, exact ID-set and readback safeguards. */
 'use strict';
-async function runP03(req, winArg, clock) {
+async function runP03(wire, winArg, clock) {
   const w=winArg||window, now=clock||(()=>Date.now());
   let attempted=false, ctx, expected, visual=false;
   const fail=code=>{const e=new Error(code);e.safeCode=true;throw e;};
@@ -85,6 +85,9 @@ async function runP03(req, winArg, clock) {
     return p.lines.filter(d=>req.categories.includes(d.category));
   }
   try{
+    // Preserve explicit null through the Chrome extension argument boundary.
+    check(typeof wire==='string','INVALID_REQUEST_TRANSPORT');
+    let req;try{req=JSON.parse(wire);}catch(_){fail('INVALID_REQUEST_TRANSPORT');}
     check(req&&req.practiceConfirmed===true&&['inspect','apply','refresh','restore','clear'].includes(req.mode),'PRACTICE_CONFIRMATION_REQUIRED');
     const r=req.registry;
     if(r!==null)validRegistry(r);

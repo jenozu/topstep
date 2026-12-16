@@ -17,8 +17,10 @@ function fakePanel(initial={}){
  let respond=null,invocations=0;
  const chrome={tabs:{get:async()=>({url:'https://topstepx.com/'})},storage:{local:{
  get:async key=>key in store?{[key]:clone(store[key])}:{},set:async patch=>Object.assign(store,clone(patch)),remove:async key=>delete store[key]
- }},scripting:{executeScript:async ({args:[request]})=>{
+ }},scripting:{executeScript:async ({args:[wire]})=>{
    invocations++;
+   a.equal(typeof wire,'string');
+   const request=JSON.parse(wire);
    if(request.mode!=='inspect')a.equal(store[k].pending,true,'journal must precede injection');
    return [{result:await respond(request)}];
  }}};
@@ -61,4 +63,16 @@ test('rejected no-mutation attempt clears transient latch without changing regis
  const initial={[k]:{tabId:7,registry:reg(),pending:false}};
  const p=fakePanel(initial);p.respond(()=>({status:'STOPPED',error:'EXACT_CONTRACT_MISMATCH',attempted:false}));
  a.equal((await p.click('apply')).error,'EXACT_CONTRACT_MISMATCH');a.deepEqual(p.store,initial);
+});
+
+test('initial blank-anchor Inspect explicitly transports null and writes only a verified empty registry',async()=>{
+ const p=fakePanel();p.el('anchor').value='';
+ p.respond(req=>{a.equal(req.mode,'inspect');a.ok(Object.hasOwn(req,'registry'));a.equal(req.registry,null);a.equal(req.payload,null);a.equal(req.pending,false);a.deepEqual(p.store,{});return {status:'READY',registry:reg(),count:2};});
+ a.equal((await p.click('inspect')).status,'READY');a.equal(p.invocations(),1);a.deepEqual(p.store[k],{tabId:7,registry:reg(),pending:false});
+});
+test('malformed present storage stops without injection or writes',async()=>{
+ for(const bad of [null,false,0,'',{},[],{tabId:7,registry:null,pending:false},{tabId:7,registry:reg(),pending:'false'}]){
+  const initial={[k]:bad},p=fakePanel(initial);
+  a.equal((await p.click('inspect')).error,'INVALID_REGISTRY_STORAGE');a.equal(p.invocations(),0);a.deepEqual(p.store,initial);
+ }
 });

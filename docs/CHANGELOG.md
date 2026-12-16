@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+- P03 0.3.1: preserve explicit null registry via JSON string injection; malformed present storage fails closed; new real MV3 mock-browser Inspect regression. Live acceptance pending.
+
 - Declared the Python test dependency `tzdata==2026.6` in requirements.txt (needed on Windows to resolve America/New_York); CI and Windows setup instructions now run `python -m pip install -r requirements.txt`.
 
 - P03 isolated synthetic practice drawing manager: multiple lines, stable fixture IDs, exact identity, metadata-only ownership and recovery latch, explicit apply/refresh/restore/clear and categories. Automated and live acceptance pending.

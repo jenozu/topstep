@@ -17,6 +17,8 @@ python -m unittest discover -s live_first -p 'test_*.py' -v
 Stop if dirty, conflict, wrong HEAD or any test fails. Compare HEAD with the PR's tested commit. The fast-forward affects only your local checkout.
 
 ## Chrome
+After initial INVALID_REGISTRY, keep storage intact. Reload the existing extension (0.3.1 only after exact-head CI approval), never reinstall or reset storage. First Inspect with blank anchor; no mutations until READY and baseline verified. INVALID_REGISTRY_STORAGE means stop and report, not initialize anew.
+
 Open chrome://extensions, Developer mode, disable P01/P02, Load unpacked the **p03** folder. If already installed, Reload the extension; do not remove/reinstall or clear its storage. Details: scripting/storage and only https://topstepx.com/*; incognito/file access off. Pin the extension. On the original practice chart confirm MNQH27, one chart, no second tab editing it. Keep the original drawings. Click extension then Open drawing panel; keep panel open. Check practice confirmation. Do not change charts or user drawings during tests.
 
 1. Inspect: READY; record baseline count (77 if unchanged since P02) and baselineDigest (compare P02 evidence if unchanged). Enter a visible quarter-point anchor (e.g. 26400 only if appropriate to chart); variant A, all categories checked. Apply: 11 created, total baseline+11, labels explicitly TEST. Visually verify all category colours/labels; note offscreen lines using chart navigation only.

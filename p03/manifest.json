@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TopstepX — P03 Practice Drawing Manager",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Explicit synthetic visual horizontal lines on MNQH27 practice chart only.",
   "permissions": [
     "scripting",

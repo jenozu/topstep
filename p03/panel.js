@@ -48,9 +48,14 @@ async function act(mode){
       if(!lock)throw Error('ANOTHER_PANEL_ACTIVE');
       const tab=await chrome.tabs.get(tabId);
       if(!tab||new URL(tab.url).origin!=='https://topstepx.com'||!$('practice').checked)throw Error('PRACTICE_CONFIRMATION_REQUIRED');
-      const saved=(await chrome.storage.local.get(key))[key]??null;
-      if(saved&&(Object.keys(saved).sort().join('|')!=='pending|registry|tabId'||saved.tabId!==tabId||typeof saved.pending!=='boolean'))throw Error('REGISTRY_BOUND_TO_ORIGINAL_TAB');
-      const registry=saved?safeRegistry(saved.registry):null;
+      const stored=await chrome.storage.local.get(key);
+      const present=Object.prototype.hasOwnProperty.call(stored,key);
+      const saved=present?stored[key]:null;
+      // Only genuine absence permits initialization. Never discard malformed stored ownership.
+      if(present&&(!saved||typeof saved!=='object'||Array.isArray(saved)||Object.keys(saved).sort().join('|')!=='pending|registry|tabId'||typeof saved.pending!=='boolean'))throw Error('INVALID_REGISTRY_STORAGE');
+      if(present&&saved.tabId!==tabId)throw Error('REGISTRY_BOUND_TO_ORIGINAL_TAB');
+      let registry=null;
+      if(present){try{registry=safeRegistry(saved.registry);}catch(_){throw Error('INVALID_REGISTRY_STORAGE');}}
       const categories=selections();
       let payload=null;
       if(mode==='apply'||mode==='restore'){
@@ -62,10 +67,11 @@ async function act(mode){
       }
       if(mode!=='inspect'&&!saved)throw Error('PREFLIGHT_REQUIRED');
       const request={mode,practiceConfirmed:true,registry,pending:saved?.pending??false,payload,categories};
+      const wire=JSON.stringify(request);
       // Durable write-ahead latch. If injection or storage completion is interrupted,
       // only a verified reload with original ID-set digest can recover.
       if(mode!=='inspect')await chrome.storage.local.set({[key]:{tabId,registry,pending:true}});
-      const [out]=await chrome.scripting.executeScript({target:{tabId},world:'MAIN',func:runP03,args:[request]});
+      const [out]=await chrome.scripting.executeScript({target:{tabId},world:'MAIN',func:runP03,args:[wire]});
       const r=out?.result;
       if(!r||typeof r.status!=='string')throw Error('NO_RESULT_RELOAD_REQUIRED');
       if(mode==='inspect'&&r.status==='READY'&&!saved){
@@ -106,7 +112,7 @@ async function act(mode){
       if(r.visual===true)clean.visualLabelConfirmationRequired=true;
       report(clean);
     });
-  }catch(e){latest=null;const known=['LOCK_UNAVAILABLE','ANOTHER_PANEL_ACTIVE','PRACTICE_CONFIRMATION_REQUIRED','REGISTRY_BOUND_TO_ORIGINAL_TAB','SYNTHETIC_ANCHOR_REQUIRED','FRESH_EXPLICIT_APPLY_REQUIRED','PREFLIGHT_REQUIRED','NO_RESULT_RELOAD_REQUIRED','REGISTRY_RESPONSE_MISMATCH','CLEAR_NOT_VERIFIED'];report({status:'STOPPED',error:known.includes(e?.message)?e.message:'PANEL_OR_STORAGE_FAILURE',detail:'No automatic retry. Inspect original chart; if pending, reload then Inspect and explicitly Restore or Clear.'});}
+  }catch(e){latest=null;const known=['LOCK_UNAVAILABLE','ANOTHER_PANEL_ACTIVE','PRACTICE_CONFIRMATION_REQUIRED','REGISTRY_BOUND_TO_ORIGINAL_TAB','INVALID_REGISTRY_STORAGE','SYNTHETIC_ANCHOR_REQUIRED','FRESH_EXPLICIT_APPLY_REQUIRED','PREFLIGHT_REQUIRED','NO_RESULT_RELOAD_REQUIRED','REGISTRY_RESPONSE_MISMATCH','CLEAR_NOT_VERIFIED'];report({status:'STOPPED',error:known.includes(e?.message)?e.message:'PANEL_OR_STORAGE_FAILURE',detail:'No automatic retry. Inspect original chart; if pending, reload then Inspect and explicitly Restore or Clear.'});}
   finally{busy=false;for(const b of $('panel').querySelectorAll('button'))b.disabled=false;}
 }
 for(const mode of ['inspect','apply','refresh','restore','clear'])$(mode).onclick=()=>act(mode);
