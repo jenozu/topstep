@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+- P04 B05 isolated offline contextual projection and mock reconciliation; canonical PR39 validator pinned separately, original deadlines retained, lifecycle/ordering/ownership and real mock MV3 serialization regressions. B06 transport and actual practice chart acceptance remain gated; no permission changes.
+
 - P03 0.3.1: preserve explicit null registry via JSON string injection; malformed present storage fails closed; new real MV3 mock-browser Inspect regression. Live acceptance pending.
 
 - Declared the Python test dependency `tzdata==2026.6` in requirements.txt (needed on Windows to resolve America/New_York); CI and Windows setup instructions now run `python -m pip install -r requirements.txt`.
