@@ -73,8 +73,19 @@ jobs:
               if re.fullmatch(r"[0-9a-f]{40}", commit) and isinstance(line, int) and line > 0:
                   location = path if path in allowed_paths else "[historical path withheld]"
                   print(f"Candidate location: {commit} {location}:{line}")
-          if code == 17 or findings:
+          # Exact immutable historical occurrence reviewed as a Chrome local-storage
+          # namespace, not a credential. No rule-wide or path-wide suppression.
+          reviewed = {
+              ("56de9f1b8fced9074b0d082fe52fba3fdd969e64", "p03/panel.js", 4, "generic-api-key"),
+          }
+          unreviewed = [
+              row for row in findings
+              if (row.get("Commit"), row.get("File"), row.get("StartLine"), row.get("RuleID")) not in reviewed
+          ]
+          print(f"Reviewed noncredential candidates: {len(findings) - len(unreviewed)}")
+          print(f"Unreviewed candidates: {len(unreviewed)}")
+          if unreviewed or (code == 17 and not findings):
               print("Candidate findings require private owner-side review; no raw report uploaded.")
               sys.exit(1)
-          print("No candidates detected in fetched reachable history by this scanner.")
+          print("No unreviewed candidates detected in fetched reachable history by this scanner.")
           PY
