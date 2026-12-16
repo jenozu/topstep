@@ -2,7 +2,7 @@
 'use strict';
 async function runP03(wire, winArg, clock) {
   const w=winArg||window, now=clock||(()=>Date.now());
-  let attempted=false, ctx, expected, visual=false;
+  let req, attempted=false, ctx, expected, visual=false;
   const fail=code=>{const e=new Error(code);e.safeCode=true;throw e;};
   const check=(ok,code)=>{if(!ok)fail(code);};
   const keys=(o,k)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join('|')===k.split(' ').sort().join('|');
@@ -87,7 +87,7 @@ async function runP03(wire, winArg, clock) {
   try{
     // Preserve explicit null through the Chrome extension argument boundary.
     check(typeof wire==='string','INVALID_REQUEST_TRANSPORT');
-    let req;try{req=JSON.parse(wire);}catch(_){fail('INVALID_REQUEST_TRANSPORT');}
+    try{req=JSON.parse(wire);}catch(_){fail('INVALID_REQUEST_TRANSPORT');}
     check(req&&req.practiceConfirmed===true&&['inspect','apply','refresh','restore','clear'].includes(req.mode),'PRACTICE_CONFIRMATION_REQUIRED');
     const r=req.registry;
     if(r!==null)validRegistry(r);
