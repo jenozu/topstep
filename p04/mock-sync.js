@@ -1,0 +1,170 @@
+/* Offline P04 controller. No browser activation or transport; mock dependencies only. */
+'use strict';
+const {runP04Mock}=require('./mock-adapter');
+const {createHash}=require('node:crypto');
+const cats=['prior-day','london','overnight','premarket','support','resistance','liquidity'];
+const keys=(o,k)=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join('|')===k.split(' ').sort().join('|');
+const id=x=>typeof x==='string'&&/^[A-Za-z0-9_.:/-]{1,160}$/.test(x);
+const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const token=x=>typeof x==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(x);
+const quarter=x=>typeof x==='string'&&/^MNQ[HMUZ]\d{2}$/.test(x);
+const integer=x=>Number.isSafeInteger(x)&&x>=0;
+const copy=x=>JSON.parse(JSON.stringify(x));
+const sameSet=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
+const unique=a=>new Set(a).size===a.length;
+function check(ok,code){if(!ok)throw Error(code);}
+function meta(m){
+  check(keys(m,'snapshot_id session_id contract_id contract symbol namespace data_source metadata_verified rollover_id trading_date asOf analysisAt sequence revision supersedes_id issuedAt providerObservedAt completedAt providerExpiresAt serverLeaseExpiresAt completedExpiresAt originalExpiresAt digest'),'INVALID_META');
+  check([m.snapshot_id,m.session_id,m.contract_id,m.rollover_id].every(id)&&quarter(m.contract)&&m.symbol==='MNQ'&&hash(m.digest)&&/^\d{4}-\d{2}-\d{2}$/.test(m.trading_date),'INVALID_META_IDENTITY');
+  check((m.namespace==='synthetic'&&m.data_source==='synthetic'&&m.metadata_verified===false&&m.contract_id.startsWith('SYNTH:MNQ:'))||
+    (m.namespace==='projectx'&&['projectx_history','projectx_live'].includes(m.data_source)&&m.metadata_verified===true&&m.contract_id==='CON.F.US.MNQ.'+m.contract.slice(3)),'INVALID_NAMESPACE');
+  check([m.asOf,m.analysisAt,m.issuedAt,m.providerObservedAt,m.completedAt,m.providerExpiresAt,m.serverLeaseExpiresAt,m.completedExpiresAt,m.originalExpiresAt,m.sequence,m.revision].every(integer)&&m.sequence>0&&m.completedAt<=m.providerObservedAt&&m.providerObservedAt<=m.asOf&&m.asOf<=m.analysisAt&&m.analysisAt<=m.issuedAt&&m.issuedAt<m.originalExpiresAt&&m.originalExpiresAt===Math.min(m.providerExpiresAt,m.serverLeaseExpiresAt,m.completedExpiresAt),'INVALID_META_CLOCK');
+  check(m.revision===0?m.supersedes_id===null:id(m.supersedes_id)&&m.supersedes_id!==m.snapshot_id,'INVALID_REVISION');
+}
+function registry(r){
+  check(keys(r,'version generation baseline entries')&&r.version===1&&hash(r.generation)&&hash(r.baseline)&&Array.isArray(r.entries)&&r.entries.length<=100,'INVALID_REGISTRY');
+  for(const e of r.entries)check(keys(e,'id entity token')&&id(e.id)&&id(e.entity)&&!e.entity.includes('/')&&e.entity.length<=128&&token(e.token),'INVALID_REGISTRY_ENTRY');
+  for(const k of ['id','entity','token'])check(unique(r.entries.map(e=>e[k])),'REGISTRY_COLLISION');
+  return copy(r);
+}
+function projectionDigest(p){
+  const lines=p.payload.lines.map(l=>[l.id,l.category,l.label,l.price*4,l.color,l.width,l.style,p.states[l.id]]).sort((a,b)=>a[0].localeCompare(b[0]));
+  return createHash('sha256').update(JSON.stringify([lines,[...p.unavailable].sort(),[...p.unsupported_zones].sort()])).digest('hex');
+}
+function order(m,old){
+  if(!old){check(m.revision===0,'UNKNOWN_REVISION_PARENT');return;}
+  if(m.snapshot_id===old.snapshot_id){check(Object.keys(m).every(k=>m[k]===old[k]),'CONFLICTING_DUPLICATE');return;}
+  const scope=['contract_id','contract','rollover_id','namespace','session_id','trading_date'];
+  const same=scope.every(k=>m[k]===old[k]);
+  check(m.analysisAt>=old.analysisAt&&m.issuedAt>=old.issuedAt&&m.asOf>=old.asOf,'OUT_OF_ORDER');
+  if(same){
+    check(m.sequence>old.sequence,'OUT_OF_ORDER');
+    if(m.revision)check(m.supersedes_id===old.snapshot_id&&m.revision===old.revision+1&&m.asOf===old.asOf,'INVALID_REVISION_CHAIN');
+    else check(m.asOf>old.asOf,'NEW_CUTOFF_REQUIRED');
+  }else check(m.revision===0&&m.issuedAt>old.issuedAt&&(m.asOf>old.asOf||m.contract_id!==old.contract_id||m.rollover_id!==old.rollover_id),'OUT_OF_ORDER_TRANSITION');
+}
+function plan(raw,expected,now,old){
+  const p=copy(raw);check(keys(p,'meta payload unavailable unsupported_zones states response'),'INVALID_PLAN');
+  const m=p.meta,d=p.payload;meta(m);
+  check(keys(p.response,'at expiresAt')&&integer(p.response.at)&&integer(p.response.expiresAt)&&m.issuedAt<=p.response.at&&p.response.at<=now&&p.response.at<p.response.expiresAt&&p.response.expiresAt<=Math.min(m.providerExpiresAt,m.serverLeaseExpiresAt),'INVALID_RESPONSE_CLOCK');
+  check(expected&&['symbol','namespace','data_source','metadata_verified','contract','contract_id','rollover_id','session_id','trading_date'].every(k=>expected[k]===m[k]),'EXACT_IDENTITY_MISMATCH');
+  check(keys(d,'version source contract issuedAt expiresAt lines')&&d.version===1&&d.source==='synthetic'&&d.contract===m.contract&&d.issuedAt===m.issuedAt&&integer(d.expiresAt)&&d.expiresAt<=Math.min(m.originalExpiresAt,p.response.expiresAt)&&d.expiresAt-d.issuedAt<=300000,'INVALID_PAYLOAD_CLOCK');
+  check(Array.isArray(d.lines)&&d.lines.length<=100&&Array.isArray(p.unavailable)&&unique(p.unavailable)&&p.unavailable.every(c=>cats.includes(c))&&Array.isArray(p.unsupported_zones)&&unique(p.unsupported_zones)&&p.unsupported_zones.every(id),'INVALID_CATEGORIES');
+  const ids=[];
+  for(const l of d.lines){
+    check(keys(l,'id category label price color width style')&&id(l.id)&&/^drawing:[a-f0-9]{24}$/.test(l.id)&&cats.includes(l.category)&&!p.unavailable.includes(l.category)&&typeof l.label==='string'&&/^[A-Za-z0-9][A-Za-z0-9 ._:/()+-]{0,59}$/.test(l.label)&&typeof l.price==='number'&&Number.isSafeInteger(l.price*4)&&l.price>0&&l.price<=1000000&&/^#[a-f0-9]{6}$/.test(l.color)&&Number.isInteger(l.width)&&l.width>=1&&l.width<=4&&[0,1,2].includes(l.style),'INVALID_LINE');
+    ids.push(l.id);
+  }
+  check(unique(ids)&&p.states&&typeof p.states==='object'&&!Array.isArray(p.states)&&sameSet(Object.keys(p.states),ids)&&ids.every(x=>['active','final','developing','untouched','approached','mitigated'].includes(p.states[x]))&&p.unsupported_zones.every(x=>!ids.includes(x)),'INVALID_LIFECYCLE');
+  order(m,old?.last??null);
+  if(old?.last?.snapshot_id===m.snapshot_id){check(!old.blocked,'INVALIDATED_SNAPSHOT');check(projectionDigest(p)===old.projectionDigest,'CONFLICTING_PROJECTION');d.expiresAt=Math.min(d.expiresAt,old.expiresAt);}
+  check(integer(now)&&d.issuedAt<=now&&now<d.expiresAt,'EXPIRED_PUBLICATION');
+  return p;
+}
+function verifyResult(r,old,desired,mode){
+  check(r&&r.status==='SYNCED','UNVERIFIED_RESULT');
+  const next=registry(r.registry);
+  check(next.baseline===old.baseline&&(['restore','clear'].includes(mode)||next.generation===old.generation)&&sameSet(next.entries.map(e=>e.id),desired),'REGISTRY_RESPONSE_MISMATCH');
+  if(next.generation===old.generation)for(const e of next.entries){
+    const prior=old.entries.find(x=>x.id===e.id);
+    check(prior?prior.entity===e.entity&&prior.token===e.token:!old.entries.some(x=>x.entity===e.entity||x.token===e.token),'REGISTRY_RESPONSE_MISMATCH');
+  }
+  return next;
+}
+function controller({mockWindow,clock,store,locks,expectedIdentity}){
+  check(mockWindow&&typeof clock==='function'&&store&&locks&&typeof expectedIdentity==='function','MOCK_DEPENDENCIES_REQUIRED');
+  let latest=null,status='NO_CURRENT_PUBLICATION',busy=false,finals=new Map(),finalScope=null;
+  async function locked(fn){
+    if(busy)return {status:'STOPPED',error:'ANOTHER_WRITER',current:false};
+    busy=true;
+    try{return await locks.request('p04-mock-single-writer',{ifAvailable:true},async lock=>{
+      check(lock,'ANOTHER_WRITER');return fn();
+    });}catch(e){latest=null;status='STALE_OR_UNCERTAIN';return {status:'STOPPED',error:/^[A-Z_]+$/.test(e?.message)?e.message:'MOCK_OR_STORAGE_FAILURE',current:false};}
+    finally{busy=false;}
+  }
+  async function read(){
+    const j=await store.read();
+    if(j===null)return null;
+    check(keys(j,'registry pending contract last expiresAt blocked projectionDigest')&&typeof j.pending==='boolean'&&typeof j.blocked==='boolean'&&quarter(j.contract),'INVALID_JOURNAL');
+    registry(j.registry);
+    if(j.last!==null){meta(j.last);check(integer(j.expiresAt)&&j.expiresAt<=j.last.originalExpiresAt&&hash(j.projectionDigest),'INVALID_WATERMARK');}
+    else check(j.expiresAt===null&&j.projectionDigest===null,'INVALID_WATERMARK');
+    return j;
+  }
+  async function invoke(j,mode,contract,payload,categories){
+    const wire=JSON.stringify({mode,expectedContract:contract,practiceConfirmed:true,registry:j?.registry??null,pending:j?.pending??false,payload,categories});
+    return runP04Mock(wire,mockWindow,clock);
+  }
+  async function clear(j,why){
+    latest=null;status='STALE_OR_UNCERTAIN';
+    if(!j)return {status:why,current:false,owned:0};
+    const blocked={...j,blocked:true};
+    await store.write({...blocked,pending:true});
+    const r=await invoke(j,'clear',j.contract,null,[]);
+    if(r.status!=='SYNCED'){
+      if(r.status==='STOPPED'&&r.attempted===false)await store.write(blocked);
+      return {status:'STOPPED',error:r.error,current:false};
+    }
+    const next=verifyResult(r,j.registry,[],'clear');
+    await store.write({...blocked,registry:next,pending:false});
+    status=why;return {status:why,current:false,counts:r.counts};
+  }
+  async function apply(raw,categories,mode){
+    const j=await read();
+    check(j,'PREFLIGHT_REQUIRED');
+    let p;
+    try{
+      check(Array.isArray(categories)&&unique(categories)&&categories.every(c=>cats.includes(c)),'INVALID_CATEGORIES');
+      p=plan(raw,expectedIdentity(),clock(),j);
+      const scope=[p.meta.contract_id,p.meta.rollover_id,p.meta.session_id].join('|');
+      if(scope===finalScope)for(const l of p.payload.lines){
+        const prev=finals.get(l.id);
+        if(prev)check(p.states[l.id]==='final'&&l.price===prev.price,'COMPLETED_LEVEL_CHANGED');
+      }
+    }catch(e){const result=await clear(j,'REJECTED_CLEARED');return {...result,rejection:e.message};}
+    latest=null;status='STALE_OR_UNCERTAIN';
+    const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false,projectionDigest:projectionDigest(p)};
+    // Persist watermark before invoking, but retain old chart contract until a verified result.
+    await store.write(candidate);
+    const r=await invoke(j,mode,p.meta.contract,p.payload,categories);
+    if(r.status!=='SYNCED'){
+      if(r.status==='STOPPED'&&r.attempted===false)await store.write({...candidate,pending:j.pending});
+      return {status:'STOPPED',error:r.error,current:false};
+    }
+    const desired=p.payload.lines.filter(x=>categories.includes(x.category)).map(x=>x.id);
+    const next=verifyResult(r,j.registry,desired,mode);
+    await store.write({...candidate,contract:p.meta.contract,registry:next,pending:false});
+    if(clock()>=p.payload.expiresAt)return clear(await read(),'EXPIRED_CLEARED');
+    const scope=[p.meta.contract_id,p.meta.rollover_id,p.meta.session_id].join('|');
+    if(finalScope!==scope){finals=new Map();finalScope=scope;}
+    for(const l of p.payload.lines)if(p.states[l.id]==='final')finals.set(l.id,{price:l.price});
+    latest=p;status='MOCK_CURRENT';
+    return {status:'SYNCED',current:true,counts:r.counts,unavailable:p.unavailable,unsupported_zones:p.unsupported_zones};
+  }
+  return Object.freeze({
+    inspect:()=>locked(async()=>{
+      const j=await read(),contract=j?.contract??expectedIdentity()?.contract;
+      check(quarter(contract),'INVALID_EXPECTED_CONTRACT');
+      const r=await invoke(j,'inspect',contract,null,[]);
+      if(!j&&r.status==='READY'){
+        const next=registry(r.registry);check(next.entries.length===0,'INVALID_INITIAL_REGISTRY');
+        await store.write({registry:next,pending:false,contract,last:null,expiresAt:null,blocked:false,projectionDigest:null});
+      }
+      if(r.status!=='READY'){latest=null;status='STALE_OR_UNCERTAIN';}
+      return {status:r.status,error:r.error,current:false};
+    }),
+    apply:(raw,categories=cats)=>locked(()=>apply(raw,categories,'apply')),
+    restore:(raw,categories=cats)=>locked(()=>apply(raw,categories,'restore')),
+    refresh:(categories=cats)=>locked(async()=>{
+      if(!latest)return clear(await read(),'NO_CURRENT_PUBLICATION');
+      return apply(latest,categories,'refresh');
+    }),
+    invalidate:()=>locked(async()=>clear(await read(),'INVALIDATED_CLEARED')),
+    expire:()=>locked(async()=>{
+      if(latest&&clock()<latest.payload.expiresAt&&['contract','contract_id','rollover_id','session_id','trading_date','namespace'].every(k=>expectedIdentity()?.[k]===latest.meta[k]))return {status:'MOCK_CURRENT',current:true};
+      return clear(await read(),'EXPIRED_CLEARED');
+    }),
+    view:()=>{const current=status==='MOCK_CURRENT'&&!!latest&&clock()<latest.payload.expiresAt&&['contract','contract_id','rollover_id','session_id','trading_date','namespace'].every(k=>expectedIdentity()?.[k]===latest.meta[k]);return {status:current?status:status==='MOCK_CURRENT'?'STALE_OR_UNCERTAIN':status,current};}
+  });
+}
+module.exports={controller,plan,cats};
