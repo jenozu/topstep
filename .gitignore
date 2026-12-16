@@ -9,3 +9,25 @@ node_modules/
 reports/
 *.report.json
 screenshots/
+
+# A06 private credentials, browser state and diagnostic artifacts
+*.key
+*.p12
+*.pfx
+*.har
+*.netlog
+*.log
+*.sqlite*
+*.db
+.ssh/
+id_rsa
+id_ed25519
+secrets/
+credentials/
+browser-profile/
+chrome-profile/
+playwright/.auth/
+storage-state.json
+cookies.json
+private-audit/
+*-security-report.json
