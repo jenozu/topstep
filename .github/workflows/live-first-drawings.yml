@@ -20,7 +20,14 @@ jobs:
           test "$(git hash-object live_first/vendor/live_contracts.py)" = 22ee6ddca72e6fd9330e33ffba255e226d6ab46a
           test "$(git hash-object live_first/fixtures/ready.json)" = b6ff143b65671a8e04dd575e046b0fa9de7d6e37
           test "$(git hash-object live_first/vendor/v1.schema.json)" = 70725add35f3c6bf74c70c563d97b4ba1d10862f
+          test "$(git hash-object p04/contracts_pr39.py)" = 89482623630ddaffcfbf9f082596e64557ee46c7
+      - name: P04 contextual synthetic regressions and projection
+        run: |
+          python -m unittest p04.test_contextual -v
+          python -m p04.test_contextual --emit > "$RUNNER_TEMP/p04-projection.json"
       - run: npm test
+        env:
+          P04_PROJECTION_FILE: ${{ runner.temp }}/p04-projection.json
       - run: python -m unittest discover -s live_first -p 'test_*.py' -v
       - run: python live_first/export.py live_first/fixtures/ready.json --contract-id SYNTH:MNQ:2026-12 --contract-name MNQZ26 --rollover-id synthetic-2026-12 --trading-date 2026-12-10 --now 2026-12-10T14:28:00Z --max-age 90 > synthetic-projection.json
       - run: npm install --no-save --package-lock=false playwright@1.58.2
@@ -28,6 +35,7 @@ jobs:
       - run: node tests/browser/mock-page-check.js
       - run: node tests/browser/live-first-fixture.js
       - run: node tests/browser/p03-extension-check.js
+      - run: node tests/browser/p04-extension-check.js "$RUNNER_TEMP/p04-projection.json"
       - uses: actions/upload-artifact@v4
         if: success()
         with:
