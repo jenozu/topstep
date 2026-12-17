@@ -28,24 +28,28 @@ Status legend: ☐ todo · ◐ in progress · ☑ done (evidence required) · �
 | P01-02 | Diagnostic MV3 extension | P01-01 | Runs probe in MAIN and ISOLATED worlds, shows verdict | ☑ (mocked) | `diagnostic/`. `tests/browser/mock-page-check.js` PASS on fake page |
 | P01-03 | DevTools console snippet alternative | P01-01 | Same probe code, generated | ☑ | `diagnostic/console-snippet.js`. Freshness test |
 | P01-04 | Manual test instructions | P01-02 | Step-by-step guide | ☑ | `docs/manual-tests/P01_COMPATIBILITY.md` |
-| P01-05 | **Owner runs diagnostic on live TopstepX (practice account)** | P01-04 | Owner returns the JSON report | ⏸ | Not yet run |
-| P01-06 | Record live verdict: iframe access, MAIN-world requirement, method availability, version, hosts | P01-05 | PROGRESS.md updated with real results | ☐ | none |
+| P01-05 | **Owner runs diagnostic on live TopstepX (practice account)** | P01-04 | Owner returns the JSON report | ☑ (MNQ only) | Owner report 2026-12-15 |
+| P01-06 | Record live verdict: iframe access, MAIN-world requirement, method availability, version, hosts | P01-05 | PROGRESS.md updated with real results | ☑ | PROGRESS.md owner report |
 | P01-07 | Narrow host permissions to the confirmed origin | P01-06 | Manifest updated | ☐ | none |
 
-**Blocker:** P01-05 needs the owner's browser. **Stop point.**
+**P01 accepted for MNQ by owner.** Historical diagnostic permissions unchanged; new P02 manifest restricted to confirmed apex host. P02 live owner checkpoint closed for the nine owner-requested checks. NQ/multi-chart untested.
 
 ## P02: Proof of concept (practice account only)
 
 | ID | Task | Depends | Acceptance criteria | Status |
 |---|---|---|---|---|
-| P02-01 | Chart adapter `createLine(price, label, color)` (self-contained MAIN function) | P01-06 | Returns entity ID. Mocked tests | ☐ |
+| P02-01 | Chart adapter `createLine(price, label, color)` (self-contained MAIN function) | P01-06 | Returns entity ID. Mocked tests | ☑ |
 | P02-02 | Label placement test: `text` top-level vs inside overrides | P02-01 | Owner reports which one renders | ☐ |
-| P02-03 | `removeLine(id)` by our ID only | P02-01 | Mocked ownership tests | ☐ |
-| P02-04 | Read-back test: can we read `getProperties()` / `getPoints()` of our shape? | P02-01 | Determines the second ownership safeguard | ☐ |
+| P02-03 | `removeLine(id)` by our ID only | P02-01 | Mocked ownership tests | ☑ |
+| P02-04 | Read-back test: can we read `getProperties()` / `getPoints()` of our shape? | P02-01 | Determines the second ownership safeguard | ☑ |
 | P02-05 | PoC popup button "Draw test line" / "Remove test line" | P02-01..03 | Works on a fake page in Chromium | ☐ |
-| P02-06 | **Owner: draw → verify → remove. Pre-existing user drawing remains** | P02-05 | Written confirmation | ⏸ |
+| P02-06 | **Owner: draw → verify → remove. Pre-existing user drawing remains** | P02-05 | Written confirmation | ☑ |
+
+Nine owner-requested live programmatic checks passed at cfc75d6 and the owner confirmed final visual acceptance on 2026-12-15. Label-placement A/B and a dedicated P02 fake-browser test remain separately unverified (P02-02 and P02-05); do not mark them complete or assume their deferral is approved. See [P02 live verification](P02_LIVE_VERIFICATION.md).
 
 ## P03: MVP
+
+Owner explicitly approved the drawing-management assignment on 2026-12-15. Isolated synthetic practice extension implemented in `p03/`; see PROGRESS.md and manual-tests/P03_DRAWINGS.md. The original broader parser/presets and legacy P02 checklist items are not silently marked complete. All current P03 live acceptance remains open.
 
 | ID | Task | Depends | Acceptance criteria | Status |
 |---|---|---|---|---|
