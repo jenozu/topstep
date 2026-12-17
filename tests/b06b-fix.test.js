@@ -257,3 +257,47 @@ test('L4 an already-expired view() observation is still a clock floor',async()=>
   a.equal(out.current,false);a.notEqual(out.status,'SYNCED');a.equal(r.ctrl.view().current,false);
   a.equal(r.f.calls.length,calls);a.equal(r.f.journal().expiresAt,T+10000);
 });
+
+/* L5: a held invalidation from an earlier producer instance and a newer instance's watermark. */
+const {PRODUCER}=require('./fixtures/b06-envelopes');
+const NEW_INSTANCE='instance:synthetic:2';
+function repaired(r){
+  const prod=producer({...PRODUCER,instance_id:NEW_INSTANCE});let now=T;
+  const c=createConsumer({controller:r.ctrl,clock:()=>now,verify:prod.verify,expectedProducer:prod.identity,
+    expectedIdentity:()=>publication().meta,randomNonce:nonceFactory(),readJournal:async()=>r.f.journal()});
+  const send=env=>c.sync(env,{ownerInitiated:true});
+  return {c,setNow(t){now=t;r.setNow(t);},
+    sync:(p,event)=>send(prod.current(p,{nonce:c.requestNonce(),event})),
+    invalidate:event=>send(prod.noncurrent({nonce:c.requestNonce(),event,at:now,expiresAt:now+5000}))};
+}
+const watermark=f=>{const e=f.journal().event;return [e.instance_id,e.event_seq,e.invalidated];};
+/* Old instance invalidated, new instance synced, then cleared so the next write creates lines. */
+async function rePaired({invalidateOld}){
+  const r=rig();await synced(r);
+  if(invalidateOld)a.equal((await r.invalidate(2)).status,'INVALIDATED_RETAINED');
+  const n=repaired(r);n.setNow(T+1000);
+  a.equal((await n.sync(publication({time:T+1000,sequence:2}),5)).status,'SYNCED');
+  a.equal((await r.ctrl.clear({ownerInitiated:true})).status,'CLEARED');
+  n.setNow(T+2000);
+  return {r,n};
+}
+for(const [name,revoke] of [['disconnect',x=>x.n.c.disconnect()],['local invalidate',x=>x.r.ctrl.invalidate()]]){
+  test('L5 a held old-instance invalidation does not replace a newer watermark on '+name,async()=>{
+    const x=await rePaired({invalidateOld:true}),revoked=duringCreate(x.r.f,()=>revoke(x));
+    const out=await x.n.sync(publication({time:T+2000,sequence:3}),7);await revoked();
+    a.equal(out.current,false);a.deepEqual(watermark(x.r.f),[NEW_INSTANCE,7,false]);
+    a.equal(x.r.f.journal().blocked,true);preserved(x.r.f);
+  });
+}
+test('L5 an old-instance invalidation arriving during a newer write keeps the newer watermark, blocked',async()=>{
+  const x=await rePaired({invalidateOld:false}),revoked=duringCreate(x.r.f,()=>x.r.invalidate(2));
+  const out=await x.n.sync(publication({time:T+2000,sequence:3}),7);await revoked();
+  a.equal(out.current,false);a.deepEqual(watermark(x.r.f),[NEW_INSTANCE,7,false]);
+  a.equal(x.r.f.journal().blocked,true);preserved(x.r.f);
+});
+test('L5 control: a new-instance invalidation survives the writer restoring an older record',async()=>{
+  const r=rig();await synced(r);const n=repaired(r);n.setNow(T+1000);
+  const inv=during(r.f,'write',x=>x.pending===true,()=>n.invalidate(6));
+  const out=await n.sync(publication({time:T+1000,sequence:2,step:0.25}),5);await inv();
+  a.equal(out.current,false);a.deepEqual(watermark(r.f),[NEW_INSTANCE,6,true]);a.equal(r.f.journal().blocked,true);
+});

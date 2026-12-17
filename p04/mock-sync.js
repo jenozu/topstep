@@ -92,7 +92,7 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
   const stale=()=>{epoch++;latest=null;status='STALE_OR_UNCERTAIN';};
   // External revocations (disconnect, invalidation, markStale) are counted apart from
   // internal staleness so that one arriving before an attempt's first await still stops it.
-  let revocations=0,invalidatedAt=0,invalidatedEvent=null,journalQueue=Promise.resolve();
+  let revocations=0,invalidatedAt=0,invalidatedEvent=null,heldAt=0,journalQueue=Promise.resolve();
   const revoke=()=>{revocations++;stale();};
   // All journal access is serialized so an invalidation can be recorded while a writer
   // holds the chart lock, without either write losing the other.
@@ -101,7 +101,8 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
   // during it, or one already stored or held that covers this record, is carried forward.
   // The stored event watermark is never moved backwards. `wasBlocked` is what the operation
   // last knew: a block that appeared since (another controller, signed or not) is kept.
-  const persist=(j,since,wasBlocked=true)=>journalTask(async()=>{
+  // `writer` is the producer instance of an apply's own publication, if it has one.
+  const persist=(j,since,wasBlocked=true,writer)=>journalTask(async()=>{
     const current=await store.read(),stored=current?.event;
     let next=invalidatedAt>since||(current?.blocked&&!wasBlocked)?{...j,blocked:true}:j;
     for(const e of [stored,invalidatedEvent]){
@@ -109,7 +110,10 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
       const own=next.event;
       // A record that already carries this invalidation keeps its own blocked flag.
       if(own?.invalidated&&own.instance_id===e.instance_id&&own.event_seq===e.event_seq)continue;
-      if(covers(e,own)||(e===invalidatedEvent&&invalidatedAt>since&&own.instance_id!==e.instance_id))next={...next,blocked:true,event:e};
+      // Another instance's watermark is replaced only by an invalidation held since this operation
+      // began, and never by one from an instance other than the applying publication's.
+      const arrived=e===invalidatedEvent&&heldAt>since&&own?.instance_id!==e.instance_id&&(!writer||writer===e.instance_id);
+      if(covers(e,own)||arrived)next={...next,blocked:true,event:e};
     }
     await store.write(next);
     return next;
@@ -208,21 +212,22 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
     if(!guard())return revoked();
     const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false,projectionDigest:projectionDigest(p),finals:finalsRec,event:event??j.event??null};
     // Persist watermark before invoking, but retain old chart contract until a verified result.
-    const held=await persist(candidate,since,j.blocked);
+    const writer=event?.instance_id;
+    const held=await persist(candidate,since,j.blocked,writer);
     // Nothing has touched the chart yet: put the prior record back and stop.
-    if(!guard()||held.blocked){await persist(j,since,held.blocked&&j.blocked);return revoked();}
+    if(!guard()||held.blocked){await persist(j,since,held.blocked&&j.blocked,writer);return revoked();}
     // A writer that stops after an invalidation records it again on the way out, so
     // one failed invalidation write does not leave the older watermark in storage.
-    const latch=async()=>{if(invalidatedAt>since)await persist(candidate,since,false);};
+    const latch=async()=>{if(invalidatedAt>since)await persist(candidate,since,false,writer);};
     const r=await invoke(j,mode,p.meta.contract,p.payload,categories,finalProof,guard);
     if(r.status!=='SYNCED'){
-      if(r.status==='STOPPED'&&r.attempted===false)await persist(j,since,false);
+      if(r.status==='STOPPED'&&r.attempted===false)await persist(j,since,false,writer);
       else await latch();
       return {status:'STOPPED',error:r.error,current:false};
     }
     const desired=p.payload.lines.filter(x=>categories.includes(x.category)).map(x=>x.id);
     const next=verifyResult(r,j.registry,desired,mode);
-    const written=await persist({...candidate,contract:p.meta.contract,registry:next,pending:false},since,false);
+    const written=await persist({...candidate,contract:p.meta.contract,registry:next,pending:false},since,false,writer);
     memory={scope:finalsRec.scope,levels,digest:candidate.projectionDigest,snapshot:p.meta.snapshot_id};
     if(written.blocked||!guard()||monotonicClock()>=p.payload.expiresAt){stale();return {status:'STALE_RETAINED',current:false};}
     latest=p;status='MOCK_CURRENT';
@@ -261,7 +266,7 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
     // single chart writer. It is recorded through the serialized journal queue.
     invalidate:(event=null)=>{
       revoke();invalidatedAt=revocations;
-      if(event&&validEvent(event)&&event.invalidated&&(covers(event,invalidatedEvent)||event.instance_id!==invalidatedEvent.instance_id))invalidatedEvent={...event};
+      if(event&&validEvent(event)&&event.invalidated&&(covers(event,invalidatedEvent)||event.instance_id!==invalidatedEvent.instance_id)){invalidatedEvent={...event};heldAt=revocations;}
       return journalTask(async()=>{
         const j=await readNow();checkEvent(event,j);
         if(j)await store.write({...j,blocked:true,event:event??j.event??null,finals:j.finals??null});
