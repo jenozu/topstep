@@ -24,7 +24,10 @@ PROVIDER_EXPIRED:'Provider observation is stale.',
 COMPLETED_CANDLE_EXPIRED:'Completed candle deadline passed.',
 CLEAR_NOT_VERIFIED:'Ownership or clear result could not be verified. Stop for explicit recovery.',
 CURRENTNESS_CHECK_REQUIRED:'Lifecycle could not prove currentness before mutation.',
-ANOTHER_ACTION:'Another operation is in progress.'
+ANOTHER_ACTION:'Another operation is in progress.',
+LIFECYCLE_TIMEOUT:'Lifecycle did not answer. Result is uncertain; recover explicitly.',
+LIFECYCLE_UNSETTLED:'An earlier lifecycle call has not finished. Recreate the session if it never does.',
+RESTORE_REQUIRED:'Chart was reloaded. Automatic restore is not allowed.'
 };
 function explanation(code){
   if(!code)return '';

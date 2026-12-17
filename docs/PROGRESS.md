@@ -108,3 +108,6 @@ P03 baseline f5f2e574; independent mock-only context adapter and reconciliation 
 
 ## B06-B lifecycle/privacy synthetic correction (2026-12-17)
 Owner-approved D01/D04/D05/D06 correction isolated from PR5; see [B06-B handoff](B06B_LIFECYCLE_HANDOFF.md). Exact-head CI and integrated B06-A/B/C verification remain open. No actual chart/transport/permissions/merge authorization.
+
+## B06 integration candidate (2026-12-17)
+[MOCK] B06-B and B06-C merged and wired on contract v2; see [B06 integration](B06_INTEGRATION.md). Independent review, hosted CI and browser verification open.

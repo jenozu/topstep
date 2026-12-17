@@ -1,4 +1,4 @@
-/* B06 offline publication-envelope validation and consumer adapter (synthetic only).
+/* B06 offline publication-envelope validation and consumer adapter (synthetic only). Contract v2.
  * Pure validation over an in-memory producer envelope. Opens no transport, performs no pairing,
  * reads no chart. Provenance is checked through an injected `verify` function (tests use an
  * ephemeral in-process ECDSA P-256 key); a digest is never accepted as provenance.
@@ -40,7 +40,7 @@ function validateHeader(env,ctx){
   check(env!==null&&typeof env==='object'&&!Array.isArray(env),'INVALID_ENVELOPE');
   const current=env.context_current===true;
   check(keys(env,current?ENVELOPE_KEYS:NONCURRENT_KEYS),'INVALID_ENVELOPE_FIELDS');
-  check(env.schema_version===1&&env.purpose==='current_contextual_projection','UNKNOWN_SCHEMA_OR_PURPOSE');
+  check(env.schema_version===2&&env.purpose==='current_contextual_projection','UNKNOWN_SCHEMA_OR_PURPOSE');
   check(typeof env.context_current==='boolean'&&REASONS.includes(env.reason)&&(env.reason==='current')===current,'INVALID_CURRENTNESS');
   const e=ctx.expected;
   check(e&&env.issuer===e.issuer&&env.key_id===e.key_id,'PROVENANCE_MISMATCH');
@@ -73,16 +73,18 @@ function validateCurrent(env,ctx,identity,journal){
   check(m&&typeof m==='object','INVALID_META');
   for(const k of ['serverLeaseExpiresAt','providerExpiresAt','completedExpiresAt','originalExpiresAt','issuedAt'])check(integer(m[k]),'MISSING_'+k.toUpperCase());
   check(m.issuedAt<=ctx.now,'FUTURE_PUBLICATION');
+  check(integer(m.publishedAt),'MISSING_PUBLISHEDAT');
+  check(m.publishedAt<=ctx.now,'FUTURE_PUBLICATION');
   check(ctx.now<m.serverLeaseExpiresAt,'SERVER_LEASE_EXPIRED');
   check(ctx.now<m.providerExpiresAt,'PROVIDER_EXPIRED');
   check(ctx.now<m.completedExpiresAt,'COMPLETED_CANDLE_EXPIRED');
   check(m.originalExpiresAt===Math.min(m.providerExpiresAt,m.serverLeaseExpiresAt,m.completedExpiresAt),'ORIGINAL_EXPIRY_MISMATCH');
-  check(env.response.at>=m.issuedAt&&env.response.expiresAt<=m.originalExpiresAt,'RESPONSE_EXTENDS_ORIGINAL');
+  // Stable per publication. The response deadline bounds one permit and is never persisted.
+  check(env.payload?.expiresAt===m.originalExpiresAt,'PAYLOAD_EXPIRY_NOT_ORIGINAL');
+  check(env.response.at>=m.publishedAt&&env.response.expiresAt<=m.originalExpiresAt,'RESPONSE_EXTENDS_ORIGINAL');
   check(identity&&IDENTITY.every(k=>identity[k]===m[k]),'EXACT_IDENTITY_MISMATCH');
   const raw={meta:m,payload:env.payload,unavailable:env.unavailable,unsupported_zones:env.unsupported_zones,states:env.states,response:env.response};
   const p=plan(raw,identity,ctx.now,journal);
-  const deadline=effectiveDeadline(p.meta,p.response,p.payload);
-  p.payload.expiresAt=Math.min(p.payload.expiresAt,deadline);
   check(ctx.now<p.payload.expiresAt,'EXPIRED_PUBLICATION');
   return p;
 }
@@ -115,6 +117,9 @@ function createConsumer({controller,clock,verify,expectedProducer,expectedIdenti
         const w=watermark??(durable?.instance_id===expectedProducer.instance_id?durable:null);
         const current=validateHeader(env,{now,expected:expectedProducer,nonce,verify,watermark:w});
         if(!current){
+          // 'superseded' answers a stale currentness target and carries the live event:
+          // it authorizes nothing and must not invalidate that event.
+          if(env.reason==='superseded'){controller.markStale();return {status:'STOPPED',error:'PRODUCER_SUPERSEDED',reason:env.reason,current:false};}
           const next={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:true,snapshot_id:null};
           // Latch before persisting: a slow or failed write must not let an older publication pass.
           raise(next);
@@ -136,7 +141,7 @@ function createConsumer({controller,clock,verify,expectedProducer,expectedIdenti
     },
     /* Cached data never authorizes a mutation. Re-pairing means a new consumer. */
     refresh:()=>controller.refresh(),
-    disconnect:()=>{paired=false;pendingNonce=null;controller.markStale();return controller.invalidate();},
+    disconnect:()=>{paired=false;pendingNonce=null;controller.unbind();controller.markStale();return controller.invalidate();},
     clear:opts=>controller.clear(opts),
     view:()=>({...controller.view(),watermark:watermark&&{...watermark}})
   });

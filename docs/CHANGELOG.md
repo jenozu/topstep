@@ -4,6 +4,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+- B06 integration candidate (synthetic): contract v2, manual Sync wired to the lifecycle with a recheck before every mutation; see [B06 integration](B06_INTEGRATION.md). No permission changes.
+
 - P04 B05 isolated offline contextual projection and mock reconciliation; canonical PR39 validator pinned separately, original deadlines retained, lifecycle/ordering/ownership and real mock MV3 serialization regressions. B06 transport and actual practice chart acceptance remain gated; no permission changes.
 
 - P03 0.3.1: preserve explicit null registry via JSON string injection; malformed present storage fails closed; new real MV3 mock-browser Inspect regression. Live acceptance pending.
