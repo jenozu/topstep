@@ -13,6 +13,7 @@ Status: offline/synthetic only. No transport, pairing, manifest change, real cha
 - Clocks: original `serverLeaseExpiresAt`, `providerExpiresAt`, `completedExpiresAt` each required and strictly `now <` (equality expired); `originalExpiresAt` must equal their min; response `at <= now < expiresAt`, response cannot extend original; publication not in future.
 - Effective deadline = min(all original bounds, response, payload); never extended. `refresh` re-applies the accepted publication and the P04 journal keeps the earlier shorter expiry.
 - Ordering: `publication_event_seq` must not regress per instance; same event with a different snapshot rejected; signed noncurrent envelope latches invalidation and clears only verified owned drawings; canonical `sequence/revision/supersedes_id` chain enforced by existing P04 `plan()`.
+- Final freeze: completed final levels are persisted in the journal (`finals: {scope, levels}`) keyed by contract_id|rollover_id|session_id|trading_date; changes are rejected after restart; a missing/mismatched record with earlier syncs in scope fails closed (`FINALS_RECORD_MISSING`), a corrupt one stops (`INVALID_FINALS_RECORD`).
 - Identity: exact symbol, namespace, data_source, metadata_verified, contract, contract_id, rollover_id, session_id, trading_date vs independently expected identity; chart generation checked by existing mock adapter.
 - Owner-initiated only: `sync` requires `ownerInitiated:true` and a nonce from `requestNonce()`; no polling, no auto-retry.
 

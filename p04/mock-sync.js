@@ -73,7 +73,8 @@ function verifyResult(r,old,desired,mode){
 }
 function controller({mockWindow,clock,store,locks,expectedIdentity}){
   check(mockWindow&&typeof clock==='function'&&store&&locks&&typeof expectedIdentity==='function','MOCK_DEPENDENCIES_REQUIRED');
-  let latest=null,status='NO_CURRENT_PUBLICATION',busy=false,finals=new Map(),finalScope=null;
+  let latest=null,status='NO_CURRENT_PUBLICATION',busy=false;
+  const scopeOf=m=>[m.contract_id,m.rollover_id,m.session_id,m.trading_date].join('|');
   async function locked(fn){
     if(busy)return {status:'STOPPED',error:'ANOTHER_WRITER',current:false};
     busy=true;
@@ -85,10 +86,12 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
   async function read(){
     const j=await store.read();
     if(j===null)return null;
-    check(keys(j,'registry pending contract last expiresAt blocked projectionDigest')&&typeof j.pending==='boolean'&&typeof j.blocked==='boolean'&&quarter(j.contract),'INVALID_JOURNAL');
+    check((keys(j,'registry pending contract last expiresAt blocked projectionDigest')||keys(j,'registry pending contract last expiresAt blocked projectionDigest finals'))&&typeof j.pending==='boolean'&&typeof j.blocked==='boolean'&&quarter(j.contract),'INVALID_JOURNAL');
     registry(j.registry);
     if(j.last!==null){meta(j.last);check(integer(j.expiresAt)&&j.expiresAt<=j.last.originalExpiresAt&&hash(j.projectionDigest),'INVALID_WATERMARK');}
     else check(j.expiresAt===null&&j.projectionDigest===null,'INVALID_WATERMARK');
+    // Frozen finals are persisted per exact scope; a corrupt record fails closed.
+    if(j.finals!==undefined&&j.finals!==null)check(keys(j.finals,'scope levels')&&typeof j.finals.scope==='string'&&j.finals.levels&&typeof j.finals.levels==='object'&&!Array.isArray(j.finals.levels)&&Object.entries(j.finals.levels).every(([k,v])=>id(k)&&typeof v==='number'&&Number.isSafeInteger(v*4)&&v>0),'INVALID_FINALS_RECORD');
     return j;
   }
   async function invoke(j,mode,contract,payload,categories){
@@ -112,18 +115,22 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
   async function apply(raw,categories,mode){
     const j=await read();
     check(j,'PREFLIGHT_REQUIRED');
-    let p;
+    let p,finalsRec;
     try{
       check(Array.isArray(categories)&&unique(categories)&&categories.every(c=>cats.includes(c)),'INVALID_CATEGORIES');
       p=plan(raw,expectedIdentity(),clock(),j);
-      const scope=[p.meta.contract_id,p.meta.rollover_id,p.meta.session_id].join('|');
-      if(scope===finalScope)for(const l of p.payload.lines){
-        const prev=finals.get(l.id);
-        if(prev)check(p.states[l.id]==='final'&&l.price===prev.price,'COMPLETED_LEVEL_CHANGED');
-      }
+      const scope=scopeOf(p.meta);
+      const sameScope=j.last!==null&&scopeOf(j.last)===scope;
+      // Earlier sync in this exact scope but no persisted freeze record: fail closed.
+      if(sameScope)check(j.finals&&j.finals.scope===scope,'FINALS_RECORD_MISSING');
+      const frozen=sameScope?j.finals.levels:{};
+      for(const l of p.payload.lines)if(Object.hasOwn(frozen,l.id))check(p.states[l.id]==='final'&&l.price===frozen[l.id],'COMPLETED_LEVEL_CHANGED');
+      const levels={...frozen};
+      for(const l of p.payload.lines)if(p.states[l.id]==='final')levels[l.id]=l.price;
+      finalsRec={scope,levels};
     }catch(e){const result=await clear(j,'REJECTED_CLEARED');return {...result,rejection:e.message};}
     latest=null;status='STALE_OR_UNCERTAIN';
-    const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false,projectionDigest:projectionDigest(p)};
+    const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false,projectionDigest:projectionDigest(p),finals:finalsRec};
     // Persist watermark before invoking, but retain old chart contract until a verified result.
     await store.write(candidate);
     const r=await invoke(j,mode,p.meta.contract,p.payload,categories);
@@ -135,9 +142,6 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
     const next=verifyResult(r,j.registry,desired,mode);
     await store.write({...candidate,contract:p.meta.contract,registry:next,pending:false});
     if(clock()>=p.payload.expiresAt)return clear(await read(),'EXPIRED_CLEARED');
-    const scope=[p.meta.contract_id,p.meta.rollover_id,p.meta.session_id].join('|');
-    if(finalScope!==scope){finals=new Map();finalScope=scope;}
-    for(const l of p.payload.lines)if(p.states[l.id]==='final')finals.set(l.id,{price:l.price});
     latest=p;status='MOCK_CURRENT';
     return {status:'SYNCED',current:true,counts:r.counts,unavailable:p.unavailable,unsupported_zones:p.unsupported_zones};
   }
@@ -148,7 +152,7 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
       const r=await invoke(j,'inspect',contract,null,[]);
       if(!j&&r.status==='READY'){
         const next=registry(r.registry);check(next.entries.length===0,'INVALID_INITIAL_REGISTRY');
-        await store.write({registry:next,pending:false,contract,last:null,expiresAt:null,blocked:false,projectionDigest:null});
+        await store.write({registry:next,pending:false,contract,last:null,expiresAt:null,blocked:false,projectionDigest:null,finals:null});
       }
       if(r.status!=='READY'){latest=null;status='STALE_OR_UNCERTAIN';}
       return {status:r.status,error:r.error,current:false};
