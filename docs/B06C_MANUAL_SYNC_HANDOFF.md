@@ -27,6 +27,23 @@ Keep only the existing justified scripting/storage and exact Topstep practice-or
 
 No strategy rules or session boundary definitions changed. UI does not authorize trade entries. No CI/workflow, existing drawing/controller or extension manifest files changed.
 
+## Current status after local verification and fixes (2026-12-17)
+
+This section supersedes the statements in the paused checkpoint below that the tests were not executed or verified, and its C-R01 and C-R02 entries. The checkpoint is kept as history. Disposition is still **HOLD** for merge, installation and activation; independent review of the current local commit and hosted CI for that exact SHA are pending.
+
+- Local tests have since been run. At `78dc0bf27d1ec0fe745cf727d32b31cdc0bfcd47` npm test passed 141/141; hosted run 50141081984 (attempt 2) succeeded for that SHA, while run 50141071264 did not start because of an account billing limit. Local mock-browser checks passed with all non-local network blocked. Later local commits are not pushed and have no hosted CI.
+- Fixed in `3d9d880`: chart scope is rechecked after the exchange and journal read; re-pair requires a new explicit Inspect (C-R01); disconnect during Inspect binds nothing; an observed expiry latches the view as stale, so a clock rollback does not restore the fresh label (C-R02, view only).
+- Fixed after `3d9d880`: an older parallel recheck can no longer move the event watermark backwards or past an invalidation; a recheck grants no permit once a sibling has failed or Sync has returned.
+
+Remaining limits, not fixed:
+
+- Re-pairing from instance A to instance B and back to A discards A's in-memory watermark, so an event of A invalidated earlier could be accepted again if the producer served it as current.
+- A lifecycle.apply that never settles keeps the service busy: Inspect, Sync and Clear return ANOTHER_ACTION until the service is recreated, even after disconnect.
+- A chart change after the last recheck is not detected by B06-C and Sync can report SYNCED. The B06-B port must guard chart scope at each mutation.
+- An idle popup keeps showing fresh after expiry until something calls render() (C-R03).
+- Expiry that was never observed before a wall-clock rollback is not latched; authorization has no monotonic clock.
+- Sync does not wait for a recheck the port left un-awaited. That recheck grants no permit, but the port must await every recheck before mutating.
+
 ## Final bounded static review / paused checkpoint (2026-12-17)
 
 **Disposition: HOLD — implementation candidate preserved, no merge or activation.** Exact implementation commit: `8e454d12c241eee4d3ff8e8e68875d1dd4f205f6` (parent PR5 `0d3cf80d230a04be712745437a007fd8d29a1327`), draft [Topstep PR7](https://github.com/jenozu/topstep/pull/7). This follow-up changes this Markdown handoff only; the five implementation/test blobs remain at the original pin. No speculative patch, test weakening, or explicit CI rerun. Existing workflow triggers on push and pull_request, so a documentation commit may itself enqueue normal CI; do not repeatedly retry it.

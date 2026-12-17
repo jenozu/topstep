@@ -32,6 +32,18 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
     const now=verifiedScope(await inspectChart());
     need(sameScope(bound,now),'CHART_SCOPE_CHANGED');
   }
+  // The only watermark writer. Requests can finish out of order, so never move the event
+  // backwards and never turn an invalidated event current again.
+  function advance(next){
+    if(watermark){
+      need(next.event_seq>=watermark.event_seq,'EVENT_SEQ_REGRESSION');
+      if(!next.invalidated&&next.event_seq===watermark.event_seq){
+        need(!watermark.invalidated,'INVALIDATED_EVENT');
+        need(watermark.fingerprint===next.fingerprint,'EVENT_SEQ_REUSED');
+      }
+    }
+    watermark=next;
+  }
   async function request(bound,token){
     active(token);
     const n=nonceFactory();
@@ -44,16 +56,14 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
     const now=clock();
     const current=validateHeader(env,{now,expected:p.expected,nonce:n,verify:p.verify,watermark});
     if(!current){
-      watermark={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:true};
+      advance({instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:true});
       fail('PRODUCER_'+env.reason.toUpperCase());
     }
     const journal=await readJournal();
     active(token);
     const plan=validateCurrent(env,{now:clock()},bound.identity,journal);
     const fp=fingerprint(env);
-    if(watermark&&env.publication_event_seq===watermark.event_seq)
-      need(watermark.fingerprint===fp,'EVENT_SEQ_REUSED');
-    watermark={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:false,fingerprint:fp};
+    advance({instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:false,fingerprint:fp});
     need(plan.payload.lines.length>0,'NO_VALIDATED_LEVELS');
     return {plan,event:env.publication_event_seq,fp};
   }
@@ -96,7 +106,9 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
         await checkScope(bound);
           need(next.event===first.event&&next.fp===first.fp,'PUBLICATION_SUPERSEDED');
           deadline=Math.min(deadline,next.plan.payload.expiresAt);
-          active(token);need(clock()<deadline,'EXPIRED_PUBLICATION');checks++;
+          active(token);need(clock()<deadline,'EXPIRED_PUBLICATION');
+          // A sibling may have failed, or Sync returned, while this recheck was waiting.
+          need(permitOpen&&!failed,'PERMIT_CLOSED');checks++;
           return {expiresAt:deadline};
         }catch(e){failed=true;throw e;}
       };

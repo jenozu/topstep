@@ -13,7 +13,7 @@ function rig(options={}){
     return options.response?options.response(p,pub,req,request):p.current(pub,{nonce:req.request_nonce});
   };
   const service=createManualSync({clock:()=>now,openMockPair:async()=>{paired++;return {mockOnly:true,expected:p.identity,verify:p.verify,exchange};},
-    inspectChart:async()=>chart,readJournal:async()=>null,lifecycle:{
+    inspectChart:async()=>{const seen=chart;await options.inspect?.();return seen;},readJournal:async()=>{await options.journal?.();return null;},lifecycle:{
       apply:async x=>{if(options.apply)return options.apply(x,()=>applies++);await x.recheck();applies++;return {status:'SYNCED',current:true};},
       clear:async()=>{if(options.clear)return options.clear();clears++;return {status:'CLEARED',ownershipVerified:true};}
     }});
@@ -69,4 +69,41 @@ test('disconnect during Inspect binds nothing',async()=>{
 test('expired label stays stale after a clock rollback',async()=>{
   const r=rig();await ready(r);await r.service.sync();r.setNow(T+10000);a.equal(r.service.view().freshness,'stale');
   r.setNow(T);a.equal(r.service.view().freshness,'stale');
+});
+const gate=()=>{let open;const promise=new Promise(r=>open=r);return {promise,open};};
+const tick=()=>new Promise(r=>setImmediate(r));
+const outcome=p=>p.then(()=>'permitted',e=>e.message);
+for(const [name,newer,olderCode] of [
+ ['same event invalidated',(p,pub,q)=>p.noncurrent({nonce:q.request_nonce,event:1,at:T,expiresAt:T+1000}),'INVALIDATED_EVENT'],
+ ['later event invalidated',(p,pub,q)=>p.noncurrent({nonce:q.request_nonce,event:2,at:T,expiresAt:T+1000}),'EVENT_SEQ_REGRESSION'],
+ ['later event current',(p,pub,q)=>p.current(pub,{nonce:q.request_nonce,event:2}),'EVENT_SEQ_REGRESSION']
+])test('older parallel recheck cannot move the watermark back: '+name,async()=>{
+  const held=gate();let journals=0,replay=false,got;
+  const r=rig({response:(p,pub,q,n)=>n===3?newer(p,pub,q):p.current(pub,{nonce:q.request_nonce}),
+    journal:()=>++journals===2?held.promise:undefined,
+    apply:async(x,mutate)=>{
+      if(replay){await x.recheck();mutate();return {status:'SYNCED',current:true};}
+      const older=outcome(x.recheck());await tick();const later=outcome(x.recheck());await tick();held.open();
+      got=await Promise.all([older,later]);return {status:'STOPPED'};
+    }});
+  await ready(r);await r.service.sync();a.equal(got[0],olderCode);a.notEqual(got[1],'permitted');
+  replay=true;a.equal((await r.service.sync()).error,olderCode);noMutation(r);
+});
+test('recheck grants no permit once a parallel recheck has failed',async()=>{
+  const held=gate();let inspects=0,got;
+  const r=rig({response:(p,pub,q,n)=>n===3?p.noncurrent({nonce:q.request_nonce,event:2,at:T,expiresAt:T+1000}):p.current(pub,{nonce:q.request_nonce}),
+    // Holds the older recheck's final chart read (Inspect, pre-check, recheck pre, recheck post).
+    inspect:()=>++inspects===4?held.promise:undefined,
+    apply:async(x,mutate)=>{
+      const older=x.recheck().then(()=>{mutate();return 'permitted';},e=>e.message);await tick();
+      const later=outcome(x.recheck());await tick();held.open();
+      got=await Promise.all([older,later]);return {status:'SYNCED',current:true};
+    }});
+  await ready(r);a.equal((await r.service.sync()).status,'STOPPED');a.deepEqual(got,['PERMIT_CLOSED','PRODUCER_INVALIDATED']);noMutation(r);
+});
+test('un-awaited recheck grants no permit after Sync has returned',async()=>{
+  const held=gate();let journals=0,late;
+  const r=rig({journal:()=>++journals===3?held.promise:undefined,
+    apply:async x=>{await x.recheck();late=outcome(x.recheck());await tick();return {status:'SYNCED',current:true};}});
+  await ready(r);a.equal((await r.service.sync()).status,'SYNCED');held.open();a.equal(await late,'PERMIT_CLOSED');
 });
