@@ -1,0 +1,56 @@
+'use strict';
+const test=require('node:test');
+const a=require('node:assert/strict');
+const {createManualSync}=require('../p04/b06c/protocol');
+const {mount,explanation}=require('../p04/b06c/panel');
+const {producer,publication}=require('./fixtures/b06-envelopes');
+const {T}=require('./fixtures/p04-fixtures');
+function rig(options={}){
+  const p=producer(),pub=publication({structural:false});
+  let now=T,chart={status:'READY',verified:true,identity:pub.meta,generation:'generation-1',chartId:'chart-1'},paired=0,request=0,applies=0,clears=0;
+  const exchange=async req=>{
+    request++;a.equal(req.audience,p.identity.audience);a.equal(req.instance_id,p.identity.instance_id);
+    return options.response?options.response(p,pub,req,request):p.current(pub,{nonce:req.request_nonce});
+  };
+  const service=createManualSync({clock:()=>now,openMockPair:async()=>{paired++;return {mockOnly:true,expected:p.identity,verify:p.verify,exchange};},
+    inspectChart:async()=>chart,readJournal:async()=>null,lifecycle:{
+      apply:async x=>{if(options.apply)return options.apply(x,()=>applies++);await x.recheck();applies++;return {status:'SYNCED',current:true};},
+      clear:async()=>{if(options.clear)return options.clear();clears++;return {status:'CLEARED',ownershipVerified:true};}
+    }});
+  return {service,p,pub,setNow:v=>now=v,setChart:v=>chart=v,counts:()=>({paired,request,applies,clears})};
+}
+async function ready(r){a.equal((await r.service.pair()).status,'PAIRED');a.equal((await r.service.inspect()).status,'READY');}
+const noMutation=r=>{a.equal(r.counts().applies,0);a.equal(r.counts().clears,0);};
+test('explicit pair, inspect, sync; validated partial session context with final and developing labels',async()=>{
+  const r=rig();a.equal(r.service.view().freshness,'unavailable');noMutation(r);await ready(r);noMutation(r);a.equal(r.counts().request,0);
+  a.equal((await r.service.sync()).status,'SYNCED');a.equal(r.counts().request,2);a.equal(r.counts().applies,1);
+  const v=r.service.view();a.equal(v.freshness,'fresh');a.equal(v.snapshot.partialContext,true);a.equal(v.snapshot.levels.length,8);
+  a.ok(v.snapshot.levels.some(x=>x.state==='final'));a.ok(v.snapshot.levels.some(x=>x.state==='developing'));
+  a.ok(v.snapshot.levels.every(x=>!Object.hasOwn(x,'price')));a.equal(v.chart.contract,'MNQH27');
+});
+test('unpaired and uninspected stop, no requests or writes',async()=>{const r=rig();a.equal((await r.service.sync()).error,'PAIRING_REQUIRED');await r.service.pair();a.equal((await r.service.sync()).error,'INSPECT_REQUIRED');a.equal(r.counts().request,0);noMutation(r);});
+test('expiry and disconnect only mark stale; explicit Clear is independent',async()=>{const r=rig();await ready(r);await r.service.sync();r.setNow(T+10000);a.equal(r.service.view().freshness,'stale');r.service.disconnect();a.equal(r.counts().clears,0);a.equal((await r.service.clear()).status,'CLEARED');a.equal(r.counts().clears,1);});
+test('wrong contract or scope rejects before transport',async()=>{const r=rig();await ready(r);r.setChart({status:'READY',verified:true,identity:{...r.pub.meta,contract:'MNQU27'},generation:'generation-1',chartId:'chart-1'});a.equal((await r.service.sync()).error,'CHART_SCOPE_CHANGED');a.equal(r.counts().request,0);noMutation(r);});
+for(const [name,code,response] of [
+ ['invalid signature','SIGNATURE_INVALID',(p,pub,q)=>({...p.current(pub,{nonce:q.request_nonce}),signature:'a'.repeat(64)})],
+ ['wrong nonce','NONCE_MISMATCH',(p,pub,q)=>p.current(pub,{nonce:'x'.repeat(32)})],
+ ['historical report','UNKNOWN_SCHEMA_OR_PURPOSE',(p,pub,q)=>p.current(pub,{nonce:q.request_nonce,over:{purpose:'historical_report'}})],
+ ['noncurrent','PRODUCER_INVALIDATED',(p,pub,q)=>p.noncurrent({nonce:q.request_nonce,event:2,at:T,expiresAt:T+1000})],
+ ['superseded near mutation','PUBLICATION_SUPERSEDED',(p,pub,q,n)=>p.current(pub,{nonce:q.request_nonce,event:n})],
+ ['transport failure','UNEXPECTED_FAILURE',()=>{throw Error('offline mock transport error');}]
+])test(name+' rejects without mutation or automatic Clear',async()=>{const r=rig({response});await ready(r);a.equal((await r.service.sync()).error,code);noMutation(r);});
+test('exact original deadline rejects at equality',async()=>{const r=rig();await ready(r);r.setNow(T+10000);a.equal((await r.service.sync()).error,'EXPIRED_RESPONSE');noMutation(r);});
+test('different signed identity rejects',async()=>{const r=rig({response:(p,pub,q)=>p.current(publication({contract:'MNQU27'}),{nonce:q.request_nonce})});await ready(r);a.equal((await r.service.sync()).error,'EXACT_IDENTITY_MISMATCH');noMutation(r);});
+test('lifecycle must use currentness callback; uncertain Clear cannot claim success',async()=>{const r=rig({apply:async()=>({status:'SYNCED',current:true}),clear:async()=>({status:'CLEARED',ownershipVerified:false})});await ready(r);a.equal((await r.service.sync()).error,'CURRENTNESS_CHECK_REQUIRED');a.equal((await r.service.clear()).error,'CLEAR_NOT_VERIFIED');noMutation(r);});
+test('second currentness check rejects producer invalidation and does not auto-clear',async()=>{const r=rig({response:(p,pub,q,n)=>n===1?p.current(pub,{nonce:q.request_nonce}):p.noncurrent({nonce:q.request_nonce,event:2,at:T,expiresAt:T+1000})});await ready(r);a.equal((await r.service.sync()).error,'PRODUCER_INVALIDATED');noMutation(r);});
+test('popup click wiring uses text only and never invokes actions on render',async()=>{
+ const r=rig(),nodes=new Map();
+ function node(){return {textContent:'',disabled:false,children:[],handlers:{},replaceChildren(){this.children=[];},append(n){this.children.push(n);},addEventListener(k,f){this.handlers[k]=f;}};}
+ const doc={getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},createElement:node};
+ const panel=mount(doc,r.service);panel.render();a.equal(r.counts().paired,0);a.equal(nodes.get('sync').disabled,true);
+ await nodes.get('pair').handlers.click();await nodes.get('inspect').handlers.click();await nodes.get('sync').handlers.click();
+ a.match(nodes.get('freshness').textContent,/fresh/);a.match(nodes.get('partial').textContent,/Partial validated/);
+ a.ok(nodes.get('levels').children.some(n=>n.textContent.includes('finalized')));
+ r.setNow(T+10000);panel.render();a.match(nodes.get('freshness').textContent,/stale/);a.equal(r.counts().clears,0);
+ await nodes.get('clear').handlers.click();a.equal(r.counts().clears,1);a.match(explanation('SIGNATURE_INVALID'),/signature/);
+});

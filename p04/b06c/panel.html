@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade Brain | Manual chart sync (offline)</title><link rel="stylesheet" href="panel.css"></head>
+<body><main>
+<header><p class="eyebrow">TRADE BRAIN / B06-C</p><h1>Manual chart synchronization</h1><p class="notice">Offline preparation only. Not connected to a provider or chart. No orders or strategy signals.</p></header>
+<section aria-labelledby="connection-title"><h2 id="connection-title">Connection &amp; pairing</h2><p id="connection">Disconnected / unpaired</p><div class="actions"><button id="pair" disabled>Pair (mock)</button><button id="disconnect" disabled>Disconnect</button></div></section>
+<section aria-labelledby="chart-title"><h2 id="chart-title">Exact chart scope</h2><p id="identity">Unavailable — Inspect chart</p><button id="inspect" disabled>Inspect chart (read-only)</button></section>
+<section aria-labelledby="publication-title"><h2 id="publication-title">Publication</h2><p id="freshness" role="status">Unavailable</p><p id="publication">No publication</p><p id="partial">Context eligibility unavailable</p><ul id="levels"></ul></section>
+<section><h2>Manual actions</h2><div class="actions"><button id="sync" class="primary" disabled>Sync</button><button id="clear" disabled>Clear owned lines</button></div><p>Sync requires a fresh authenticated publication and verified scope. Clear is separate; stale or rejected data never triggers automatic removal.</p><p id="diagnostic" role="status" aria-live="polite"></p></section>
+<footer>Mock interface shell — no runtime binding installed.</footer>
+</main><script src="panel.js"></script></body></html>
