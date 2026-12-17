@@ -68,13 +68,17 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       const next=Object.freeze({...p.expected});
       // Do not reset a same-instance ordering watermark on re-pair.
       if(watermark&&watermark.instance_id!==next.instance_id)watermark=null;
-      pair={expected:next,verify:p.verify,exchange:p.exchange};phase='idle';
+      // A new pairing never inherits an earlier Inspect; Sync needs an explicit rebind.
+      pair={expected:next,verify:p.verify,exchange:p.exchange};scope=null;phase='idle';
       return {status:'PAIRED',current:false};
     }),
     disconnect:()=>{epoch++;pair=null;phase='stopped';error='PAIRING_LOST';return {status:'DISCONNECTED',current:false};},
     inspect:()=>guarded(async()=>{
       phase='idle';scope=null;
-      scope=verifiedScope(await inspectChart());
+      const token=epoch;
+      const seen=verifiedScope(await inspectChart());
+      need(epoch===token,'PAIRING_LOST');
+      scope=seen;
       return {status:'READY',current:false};
     }),
     sync:()=>guarded(async()=>{
@@ -88,6 +92,8 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
         try{
           need(permitOpen&&!failed,'PERMIT_CLOSED');active(token);await checkScope(bound);
           const next=await request(bound,token);
+        // Chart identity may change during the exchange or journal read.
+        await checkScope(bound);
           need(next.event===first.event&&next.fp===first.fp,'PUBLICATION_SUPERSEDED');
           deadline=Math.min(deadline,next.plan.payload.expiresAt);
           active(token);need(clock()<deadline,'EXPIRED_PUBLICATION');checks++;
@@ -117,7 +123,9 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       last=null;phase='cleared';return {status:'CLEARED',current:false};
     }),
     view:()=>{
-      const fresh=!!last&&phase==='synced'&&!!pair&&sameScope(scope,last.scope)&&clock()<last.deadline;
+      // Expiry latches: a wall-clock rollback never restores a fresh label.
+      if(last&&clock()>=last.deadline)last.expired=true;
+      const fresh=!!last&&!last.expired&&phase==='synced'&&!!pair&&sameScope(scope,last.scope)&&clock()<last.deadline;
       return {mockOnly:true,connection:pair?'mock connected':'disconnected',pairing:pair?'paired (temporary)':'unpaired',busy,
         chart:scope?copy(scope.identity):null,phase,error,
         freshness:fresh?'fresh':last?'stale':'unavailable',

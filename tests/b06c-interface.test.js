@@ -54,3 +54,19 @@ test('popup click wiring uses text only and never invokes actions on render',asy
  r.setNow(T+10000);panel.render();a.match(nodes.get('freshness').textContent,/stale/);a.equal(r.counts().clears,0);
  await nodes.get('clear').handlers.click();a.equal(r.counts().clears,1);a.match(explanation('SIGNATURE_INVALID'),/signature/);
 });
+test('chart change during exchange stops before mutation',async()=>{
+  let r;r=rig({response:(p,pub,q,n)=>{if(n===2)r.setChart({status:'READY',verified:true,identity:pub.meta,generation:'generation-2',chartId:'chart-1'});return p.current(pub,{nonce:q.request_nonce});}});
+  await ready(r);a.equal((await r.service.sync()).error,'CHART_SCOPE_CHANGED');noMutation(r);
+});
+test('re-pair requires a new explicit Inspect before Sync',async()=>{
+  const r=rig();await ready(r);r.service.disconnect();await r.service.pair();
+  a.equal((await r.service.sync()).error,'INSPECT_REQUIRED');a.equal(r.counts().request,0);noMutation(r);
+});
+test('disconnect during Inspect binds nothing',async()=>{
+  const r=rig();await r.service.pair();const pending=r.service.inspect();r.service.disconnect();
+  a.equal((await pending).error,'PAIRING_LOST');a.equal(r.service.view().canClear,false);noMutation(r);
+});
+test('expired label stays stale after a clock rollback',async()=>{
+  const r=rig();await ready(r);await r.service.sync();r.setNow(T+10000);a.equal(r.service.view().freshness,'stale');
+  r.setNow(T);a.equal(r.service.view().freshness,'stale');
+});
