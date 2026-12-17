@@ -1,0 +1,125 @@
+/* B06 offline publication-envelope validation and consumer adapter (synthetic only).
+ * Pure validation over an in-memory producer envelope. Opens no transport, performs no pairing,
+ * reads no chart. Provenance is checked through an injected `verify` function (tests use an
+ * ephemeral in-process ECDSA P-256 key); a digest is never accepted as provenance.
+ * Every deadline is the ORIGINAL producer deadline; nothing here extends or renews a lease. */
+'use strict';
+const {plan}=require('./mock-sync');
+
+const ENVELOPE_KEYS='schema_version purpose issuer key_id instance_id publication_event_seq request_nonce audience context_current reason meta response payload states unavailable unsupported_zones signature';
+const NONCURRENT_KEYS='schema_version purpose issuer key_id instance_id publication_event_seq request_nonce audience context_current reason response signature';
+const IDENTITY=['symbol','namespace','data_source','metadata_verified','contract','contract_id','rollover_id','session_id','trading_date'];
+const REASONS=['current','invalidated','superseded','expired','warming_up','blocked','unavailable'];
+const keys=(o,k)=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join('|')===k.split(' ').sort().join('|');
+const integer=x=>Number.isSafeInteger(x)&&x>=0;
+const str=(x,re)=>typeof x==='string'&&re.test(x);
+const nonceOk=x=>str(x,/^[A-Za-z0-9_-]{22,128}$/);
+function check(ok,code){if(!ok)throw Error(code);}
+
+/* Deterministic canonical bytes: sorted keys, no whitespace, reject non-finite numbers,
+ * non-plain values and excessive depth. Signature field is excluded. */
+function canonical(v,depth=0){
+  check(depth<=8,'CANONICAL_DEPTH');
+  if(v===null||typeof v==='boolean'||typeof v==='string')return JSON.stringify(v);
+  if(typeof v==='number'){check(Number.isFinite(v),'CANONICAL_NUMBER');return JSON.stringify(v);}
+  if(Array.isArray(v))return '['+v.map(x=>canonical(x,depth+1)).join(',')+']';
+  check(typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype,'CANONICAL_TYPE');
+  return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k],depth+1)).join(',')+'}';
+}
+function signedBytes(env){const {signature,...rest}=env;return Buffer.from(canonical(rest),'utf8');}
+
+/* Effective mutation deadline: min of all original bounds. Never larger than any input. */
+function effectiveDeadline(m,response,payload){
+  return Math.min(m.serverLeaseExpiresAt,m.providerExpiresAt,m.completedExpiresAt,m.originalExpiresAt,response.expiresAt,payload?payload.expiresAt:Infinity);
+}
+
+/* Validate the outer envelope (header, provenance, ordering, request binding).
+ * ctx: {now, expected:{issuer,key_id,instance_id,audience}, nonce, verify(bytes,sig,key_id)->bool,
+ *       watermark:{instance_id,event_seq,invalidated}|null} */
+function validateHeader(env,ctx){
+  check(env!==null&&typeof env==='object'&&!Array.isArray(env),'INVALID_ENVELOPE');
+  const current=env.context_current===true;
+  check(keys(env,current?ENVELOPE_KEYS:NONCURRENT_KEYS),'INVALID_ENVELOPE_FIELDS');
+  check(env.schema_version===1&&env.purpose==='current_contextual_projection','UNKNOWN_SCHEMA_OR_PURPOSE');
+  check(typeof env.context_current==='boolean'&&REASONS.includes(env.reason)&&(env.reason==='current')===current,'INVALID_CURRENTNESS');
+  const e=ctx.expected;
+  check(e&&env.issuer===e.issuer&&env.key_id===e.key_id,'PROVENANCE_MISMATCH');
+  check(env.instance_id===e.instance_id,'INSTANCE_MISMATCH');
+  check(env.audience===e.audience,'AUDIENCE_MISMATCH');
+  check(nonceOk(env.request_nonce)&&env.request_nonce===ctx.nonce,'NONCE_MISMATCH');
+  check(integer(env.publication_event_seq)&&env.publication_event_seq>0,'INVALID_EVENT_SEQ');
+  check(typeof env.signature==='string'&&/^[A-Za-z0-9+/=_-]{16,512}$/.test(env.signature),'MISSING_SIGNATURE');
+  let ok=false;try{ok=ctx.verify(signedBytes(env),env.signature,env.key_id)===true;}catch(_){ok=false;}
+  check(ok,'SIGNATURE_INVALID');
+  const w=ctx.watermark;
+  if(w){
+    check(w.instance_id===env.instance_id,'INSTANCE_MISMATCH');
+    check(env.publication_event_seq>=w.event_seq,'EVENT_SEQ_REGRESSION');
+    check(!(w.invalidated&&env.publication_event_seq===w.event_seq),'INVALIDATED_EVENT');
+  }
+  check(keys(env.response,'at expiresAt')&&integer(env.response.at)&&integer(env.response.expiresAt)&&env.response.at<env.response.expiresAt,'INVALID_RESPONSE_METADATA');
+  check(integer(ctx.now)&&env.response.at<=ctx.now,'FUTURE_RESPONSE');
+  check(ctx.now<env.response.expiresAt,'EXPIRED_RESPONSE');
+  return current;
+}
+
+/* Full validation of a current envelope. Returns the P04 plan (from mock-sync.plan) with the
+ * effective deadline applied; throws a stable code on any failure. */
+function validateCurrent(env,ctx,identity,journal){
+  const m=env.meta;
+  check(m&&typeof m==='object','INVALID_META');
+  for(const k of ['serverLeaseExpiresAt','providerExpiresAt','completedExpiresAt','originalExpiresAt','issuedAt'])check(integer(m[k]),'MISSING_'+k.toUpperCase());
+  check(m.issuedAt<=ctx.now,'FUTURE_PUBLICATION');
+  check(ctx.now<m.serverLeaseExpiresAt,'SERVER_LEASE_EXPIRED');
+  check(ctx.now<m.providerExpiresAt,'PROVIDER_EXPIRED');
+  check(ctx.now<m.completedExpiresAt,'COMPLETED_CANDLE_EXPIRED');
+  check(m.originalExpiresAt===Math.min(m.providerExpiresAt,m.serverLeaseExpiresAt,m.completedExpiresAt),'ORIGINAL_EXPIRY_MISMATCH');
+  check(env.response.at>=m.issuedAt&&env.response.expiresAt<=m.originalExpiresAt,'RESPONSE_EXTENDS_ORIGINAL');
+  check(identity&&IDENTITY.every(k=>identity[k]===m[k]),'EXACT_IDENTITY_MISMATCH');
+  const raw={meta:m,payload:env.payload,unavailable:env.unavailable,unsupported_zones:env.unsupported_zones,states:env.states,response:env.response};
+  const p=plan(raw,identity,ctx.now,journal);
+  const deadline=effectiveDeadline(p.meta,p.response,p.payload);
+  p.payload.expiresAt=Math.min(p.payload.expiresAt,deadline);
+  check(ctx.now<p.payload.expiresAt,'EXPIRED_PUBLICATION');
+  return p;
+}
+
+/* Offline consumer adapter. Owner-initiated only: each sync needs an explicit owner flag and a
+ * fresh nonce issued by this adapter. Wraps an existing P04 mock controller. */
+function createConsumer({controller,clock,verify,expectedProducer,expectedIdentity,randomNonce,readJournal}){
+  check(controller&&typeof clock==='function'&&typeof verify==='function'&&expectedProducer&&typeof expectedIdentity==='function'&&typeof randomNonce==='function','CONSUMER_DEPENDENCIES_REQUIRED');
+  let watermark=null,pendingNonce=null;const used=new Set();
+  const stop=code=>({status:'STOPPED',error:code,current:false});
+  return Object.freeze({
+    /* Issue one single-use nonce for the next owner-initiated request. */
+    requestNonce(){const n=randomNonce();check(nonceOk(n)&&!used.has(n),'NONCE_GENERATION_FAILED');pendingNonce=n;return n;},
+    async sync(env,{ownerInitiated=false,categories}={}){
+      if(ownerInitiated!==true)return stop('OWNER_ACTION_REQUIRED');
+      const nonce=pendingNonce;pendingNonce=null;
+      if(!nonce)return stop('NONCE_REQUIRED');
+      if(used.has(nonce))return stop('NONCE_REPLAY');
+      used.add(nonce);
+      let p;
+      try{
+        const now=clock();
+        const current=validateHeader(env,{now,expected:expectedProducer,nonce,verify,watermark});
+        if(!current){
+          // Signed noncurrent/invalidation: latch and clear only verified owned drawings.
+          watermark={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:true};
+          const r=await controller.invalidate();
+          return {...r,status:r.status==='STOPPED'?'STOPPED':'INVALIDATED_CLEARED',reason:env.reason,current:false};
+        }
+        const journal=readJournal?await readJournal():null;
+        p=validateCurrent(env,{now},expectedIdentity(),journal);
+        if(watermark&&env.publication_event_seq===watermark.event_seq&&watermark.snapshot_id!==p.meta.snapshot_id)throw Error('EVENT_SEQ_REUSED');
+      }catch(e){return stop(/^[A-Z_]+$/.test(e?.message)?e.message:'VALIDATION_FAILURE');}
+      const r=await controller.apply(p,categories);
+      if(r.status==='SYNCED')watermark={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:false,snapshot_id:p.meta.snapshot_id};
+      return r;
+    },
+    /* Refresh re-applies the already accepted publication; it never renews the lease. */
+    refresh:categories=>controller.refresh(categories),
+    view:()=>({...controller.view(),watermark:watermark&&{...watermark}})
+  });
+}
+module.exports={canonical,signedBytes,effectiveDeadline,validateHeader,validateCurrent,createConsumer,IDENTITY};
