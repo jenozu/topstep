@@ -51,7 +51,7 @@ function setup(first=publication()){
   const store={read:async()=>clone(saved),write:async x=>{if(failWrite&&!x.pending){failWrite=false;throw Error('write interrupted');}saved=clone(x);}};
   const locks={request:async(name,opts,fn)=>{a.equal(name,'p04-mock-single-writer');a.equal(opts.ifAvailable,true);if(held)return fn(null);held=true;try{return await fn({});}finally{held=false;}}};
   const create=()=>controller({mockWindow:w,clock:()=>current,store,locks,expectedIdentity:()=>expected});
-  return {user,m,calls,create,controller:create(),journal:()=>clone(saved),setNow:x=>current=x,
+  return {user,m,calls,create,controller:create(),journal:()=>clone(saved),setJournal:x=>{saved=clone(x);},setNow:x=>current=x,
     setExpected:p=>expected=p.meta,setSymbol:x=>symbol=x,setFailure:x=>failure=x,setFailWrite:()=>failWrite=true,
     reload:(keep=false)=>{frame.id+='r';frame.src+='r';frame.contentWindow.document={};if(!keep)for(const k of m.keys())if(!user.includes(k))m.delete(k);}};
 }

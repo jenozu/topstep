@@ -13,7 +13,7 @@ function rig(first=publication()){
   f.setNow(now);
   const consumer=createConsumer({controller:f.controller,clock,verify:prod.verify,expectedProducer:prod.identity,
     expectedIdentity:()=>currentIdentity,randomNonce:nonceFactory(),readJournal:async()=>f.journal()});
-  return {f,prod,consumer,setNow:x=>{now=x;f.setNow(x);},setIdentity:p=>{currentIdentity=p.meta;f.setExpected(p);}};
+  return {f,prod,consumer,now:()=>now,identity:()=>currentIdentity,setNow:x=>{now=x;f.setNow(x);},setIdentity:p=>{currentIdentity=p.meta;f.setExpected(p);}};
 }
 async function ready(r){a.equal((await r.f.controller.inspect()).status,'READY');}
 async function syncOk(r,pub,event=1,over={}){
@@ -145,4 +145,46 @@ test('canonical encoding is key-order independent and rejects non-finite numbers
   a.equal(canonical({b:1,a:[2,{d:null,c:'x'}]}),canonical({a:[2,{c:'x',d:null}],b:1}));
   a.throws(()=>canonical({x:NaN}),/CANONICAL_NUMBER/);
   a.throws(()=>canonical({x:new Date()}),/CANONICAL_TYPE/);
+});
+
+/* B07 T14 regression: final-level freeze must survive a controller/consumer restart. */
+function restart(r){
+  const c=r.f.create();
+  const consumer=createConsumer({controller:c,clock:()=>r.now(),verify:r.prod.verify,expectedProducer:r.prod.identity,
+    expectedIdentity:()=>r.identity(),randomNonce:nonceFactory(),readJournal:async()=>r.f.journal()});
+  return {...r,consumer,controller:c};
+}
+async function finalised(){
+  const r=rig();await ready(r);
+  await syncOk(r,publication(),1);                       // london/prior-day already final
+  const fin=publication({time:T+2000,sequence:2,final:true});r.setNow(T+2000);
+  await syncOk(r,fin,2);                                 // all eight session lines final
+  a.equal(Object.keys(r.f.journal().finals.levels).length,8);
+  return r;
+}
+test('T14: after restart, a freshly signed publication changing a frozen final is rejected',async()=>{
+  const r=restart(await finalised());
+  const changed=publication({time:T+4000,sequence:3,final:true,step:0.25});r.setNow(T+4000);
+  const n=r.consumer.requestNonce();
+  const res=await r.consumer.sync(r.prod.current(changed,{nonce:n,event:3}),{ownerInitiated:true});
+  a.equal(res.status,'REJECTED_CLEARED');a.equal(res.rejection,'COMPLETED_LEVEL_CHANGED');
+  a.equal(res.current,false);preserved(r.f);
+  // Unchanged finals in same scope still sync after restart (record preserved through clear).
+  const same=publication({time:T+5000,sequence:4,final:true});r.setNow(T+5000);
+  const r2=restart(r);a.equal((await r2.controller.inspect()).status,'READY');
+  await syncOk(r2,same,4);
+});
+test('T14: missing or corrupt persisted finals record fails closed when scope has earlier syncs',async()=>{
+  for(const [mut,code] of [[j=>{delete j.finals;},'FINALS_RECORD_MISSING'],[j=>{j.finals=null;},'FINALS_RECORD_MISSING'],
+    [j=>{j.finals.scope='other';},'FINALS_RECORD_MISSING']]){
+    const r=await finalised();const j=r.f.journal();mut(j);r.f.setJournal(j);
+    const q=restart(r);const next=publication({time:T+4000,sequence:3,final:true});q.setNow(T+4000);
+    const n=q.consumer.requestNonce();
+    const res=await q.consumer.sync(q.prod.current(next,{nonce:n,event:3}),{ownerInitiated:true});
+    a.equal(res.status,'REJECTED_CLEARED',code);a.equal(res.rejection,code);
+  }
+  const r=await finalised();const j=r.f.journal();j.finals.levels={'bad id!':1};r.f.setJournal(j);
+  const q=restart(r);q.setNow(T+4000);const n=q.consumer.requestNonce();
+  const res=await q.consumer.sync(q.prod.current(publication({time:T+4000,sequence:3,final:true}),{nonce:n,event:3}),{ownerInitiated:true});
+  a.equal(res.status,'STOPPED');a.equal(res.error,'INVALID_FINALS_RECORD');
 });
