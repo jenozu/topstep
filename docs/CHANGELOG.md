@@ -30,3 +30,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Not included (by design)
 - No drawing code yet (P02). No live compatibility claimed.
+
+
+### B06-B synthetic correction (2026-12-17)
+- Retain stale drawings; separate verified owner Clear; metadata-only restart guard; fresh owner Sync and local authority checks. See B06B_LIFECYCLE_HANDOFF.md. Acceptance remains open.

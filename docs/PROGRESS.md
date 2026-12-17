@@ -104,3 +104,7 @@ P03 first implementation `56de9f1b8fced9074b0d082fe52fba3fdd969e64`: [CI 4961523
 ## P04 B05 isolated offline checkpoint (2026-12-16)
 
 P03 baseline f5f2e574; independent mock-only context adapter and reconciliation on feat/live-first-p04-contextual-sync. See [P04 handoff](P04_CONTEXTUAL_SYNC_HANDOFF.md). No actual activation; B06 blocked by P03 owner acceptance, accepted upstream publication/lease metadata and scoped transport authorization. P05 not started. Exact-head CI required; earlier full P04 workflow 49844215399 succeeded at 73d703a4. The earlier P03 hold remains applicable to actual browser integration, not this owner-authorized offline branch.
+
+
+## B06-B lifecycle/privacy synthetic correction (2026-12-17)
+Owner-approved D01/D04/D05/D06 correction isolated from PR5; see [B06-B handoff](B06B_LIFECYCLE_HANDOFF.md). Exact-head CI and integrated B06-A/B/C verification remain open. No actual chart/transport/permissions/merge authorization.

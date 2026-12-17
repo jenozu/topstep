@@ -56,6 +56,15 @@ function plan(raw,expected,now,old){
     ids.push(l.id);
   }
   check(unique(ids)&&p.states&&typeof p.states==='object'&&!Array.isArray(p.states)&&sameSet(Object.keys(p.states),ids)&&ids.every(x=>['active','final','developing','untouched','approached','mitigated'].includes(p.states[x]))&&p.unsupported_zones.every(x=>!ids.includes(x)),'INVALID_LIFECYCLE');
+  const sessionPairs={'prior-day':['pdh','pdl'],london:['london_high','london_low'],overnight:['overnight_high','overnight_low'],premarket:['pmh','pml']};
+  for(const [category,[high,low]] of Object.entries(sessionPairs)){
+    const rows=d.lines.filter(l=>l.category===category);
+    if(p.unavailable.includes(category)){check(rows.length===0,'INVALID_CONTEXT_PAIR');continue;}
+    check(rows.length===2,'INVALID_CONTEXT_PAIR');
+    const labelOf=l=>l.label.replace(/ developing$/,'');
+    const h=rows.find(l=>labelOf(l)===high),lo=rows.find(l=>labelOf(l)===low);
+    check(h&&lo&&h.price>=lo.price&&p.states[h.id]===p.states[lo.id]&&['final','developing'].includes(p.states[h.id])&&rows.every(l=>l.label===labelOf(l)+(p.states[l.id]==='developing'?' developing':'')),'INVALID_CONTEXT_PAIR');
+  }
   order(m,old?.last??null);
   if(old?.last?.snapshot_id===m.snapshot_id){check(!old.blocked,'INVALIDATED_SNAPSHOT');check(projectionDigest(p)===old.projectionDigest,'CONFLICTING_PROJECTION');d.expiresAt=Math.min(d.expiresAt,old.expiresAt);}
   check(integer(now)&&d.issuedAt<=now&&now<d.expiresAt,'EXPIRED_PUBLICATION');
@@ -73,34 +82,48 @@ function verifyResult(r,old,desired,mode){
 }
 function controller({mockWindow,clock,store,locks,expectedIdentity}){
   check(mockWindow&&typeof clock==='function'&&store&&locks&&typeof expectedIdentity==='function','MOCK_DEPENDENCIES_REQUIRED');
-  let latest=null,status='NO_CURRENT_PUBLICATION',busy=false;
+  let latest=null,status='NO_CURRENT_PUBLICATION',busy=false, memory=null, inspected=null, epoch=0, clockHigh=-1;
+  const identityKey=()=>JSON.stringify(['symbol','namespace','data_source','metadata_verified','contract','contract_id','rollover_id','session_id','trading_date'].map(k=>expectedIdentity()?.[k]));
+  const stale=()=>{epoch++;latest=null;status='STALE_OR_UNCERTAIN';};
+  const monotonicClock=()=>{const t=clock();check(integer(t)&&t>=clockHigh,'CLOCK_REGRESSION');clockHigh=t;return t;};
   const scopeOf=m=>[m.contract_id,m.rollover_id,m.session_id,m.trading_date].join('|');
   async function locked(fn){
     if(busy)return {status:'STOPPED',error:'ANOTHER_WRITER',current:false};
     busy=true;
     try{return await locks.request('p04-mock-single-writer',{ifAvailable:true},async lock=>{
       check(lock,'ANOTHER_WRITER');return fn();
-    });}catch(e){latest=null;status='STALE_OR_UNCERTAIN';return {status:'STOPPED',error:/^[A-Z_]+$/.test(e?.message)?e.message:'MOCK_OR_STORAGE_FAILURE',current:false};}
+    });}catch(e){stale();return {status:'STOPPED',error:/^[A-Z_]+$/.test(e?.message)?e.message:'MOCK_OR_STORAGE_FAILURE',current:false};}
     finally{busy=false;}
   }
   async function read(){
     const j=await store.read();
     if(j===null)return null;
-    check((keys(j,'registry pending contract last expiresAt blocked projectionDigest')||keys(j,'registry pending contract last expiresAt blocked projectionDigest finals'))&&typeof j.pending==='boolean'&&typeof j.blocked==='boolean'&&quarter(j.contract),'INVALID_JOURNAL');
+    check((keys(j,'registry pending contract last expiresAt blocked projectionDigest')||keys(j,'registry pending contract last expiresAt blocked projectionDigest finals')||keys(j,'registry pending contract last expiresAt blocked projectionDigest finals event')||keys(j,'registry pending contract last expiresAt blocked projectionDigest event'))&&typeof j.pending==='boolean'&&typeof j.blocked==='boolean'&&quarter(j.contract),'INVALID_JOURNAL');
     registry(j.registry);
     if(j.last!==null){meta(j.last);check(integer(j.expiresAt)&&j.expiresAt<=j.last.originalExpiresAt&&hash(j.projectionDigest),'INVALID_WATERMARK');}
     else check(j.expiresAt===null&&j.projectionDigest===null,'INVALID_WATERMARK');
-    // Frozen finals are persisted per exact scope; a corrupt record fails closed.
-    if(j.finals!==undefined&&j.finals!==null)check(keys(j.finals,'scope levels')&&typeof j.finals.scope==='string'&&j.finals.levels&&typeof j.finals.levels==='object'&&!Array.isArray(j.finals.levels)&&Object.entries(j.finals.levels).every(([k,v])=>id(k)&&typeof v==='number'&&Number.isSafeInteger(v*4)&&v>0),'INVALID_FINALS_RECORD');
+    // Migrate the recognized legacy journal without retaining any price values.
+    // A corrupt legacy map is scrubbed, but its ownership and watermark remain.
+    if(j.finals&&keys(j.finals,'scope levels')){
+      const old=j.finals, valid=typeof old.scope==='string'&&old.levels&&typeof old.levels==='object'&&!Array.isArray(old.levels)&&Object.entries(old.levels).every(([k,v])=>/^drawing:[a-f0-9]{24}$/.test(k)&&typeof v==='number'&&Number.isSafeInteger(v*4)&&v>0);
+      j.finals=valid?{scope:old.scope,ids:Object.keys(old.levels).sort()}:null;
+      await store.write(j);
+      check(valid,'INVALID_FINALS_RECORD');
+    }
+    if(j.finals!==undefined&&j.finals!==null)check(keys(j.finals,'scope ids')&&typeof j.finals.scope==='string'&&j.finals.scope.length<=700&&Array.isArray(j.finals.ids)&&j.finals.ids.length<=100&&unique(j.finals.ids)&&j.finals.ids.every(k=>typeof k==='string'&&/^drawing:[a-f0-9]{24}$/.test(k)),'INVALID_FINALS_RECORD');
+    if(j.event!==undefined&&j.event!==null)check(validEvent(j.event),'INVALID_EVENT_WATERMARK');
     return j;
   }
-  async function invoke(j,mode,contract,payload,categories){
-    const wire=JSON.stringify({mode,expectedContract:contract,practiceConfirmed:true,registry:j?.registry??null,pending:j?.pending??false,payload,categories});
-    return runP04Mock(wire,mockWindow,clock);
+  const validEvent=e=>keys(e,'instance_id event_seq invalidated snapshot_id')&&id(e.instance_id)&&integer(e.event_seq)&&e.event_seq>0&&typeof e.invalidated==='boolean'&&(e.invalidated?e.snapshot_id===null:id(e.snapshot_id));
+  function checkEvent(e,j){if(!e)return;check(validEvent(e),'INVALID_EVENT_WATERMARK');const w=j?.event;if(w&&w.instance_id===e.instance_id){check(e.event_seq>=w.event_seq,'EVENT_SEQ_REGRESSION');check(e.event_seq!==w.event_seq||(!w.invalidated&&(e.invalidated||e.snapshot_id===w.snapshot_id)),'INVALIDATED_EVENT');}}
+  async function invoke(j,mode,contract,payload,categories,finalProof=[],guard){
+    const wire=JSON.stringify({mode,expectedContract:contract,practiceConfirmed:true,registry:j?.registry??null,pending:j?.pending??false,payload,categories,finalProof});
+    return runP04Mock(wire,mockWindow,monotonicClock,guard);
   }
   async function clear(j,why){
     latest=null;status='STALE_OR_UNCERTAIN';
     if(!j)return {status:why,current:false,owned:0};
+    check(!j.pending,'UNCERTAIN_TRANSACTION_RELOAD_REQUIRED');
     const blocked={...j,blocked:true};
     await store.write({...blocked,pending:true});
     const r=await invoke(j,'clear',j.contract,null,[]);
@@ -112,63 +135,92 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
     await store.write({...blocked,registry:next,pending:false});
     status=why;return {status:why,current:false,counts:r.counts};
   }
-  async function apply(raw,categories,mode){
+  async function apply(raw,categories,mode,event=null,requireInspect=false){
     const j=await read();
     check(j,'PREFLIGHT_REQUIRED');
-    let p,finalsRec;
+    let p,finalsRec,levels,finalProof=[];
     try{
       check(Array.isArray(categories)&&unique(categories)&&categories.every(c=>cats.includes(c)),'INVALID_CATEGORIES');
-      p=plan(raw,expectedIdentity(),clock(),j);
-      const scope=scopeOf(p.meta);
-      const sameScope=j.last!==null&&scopeOf(j.last)===scope;
-      // Earlier sync in this exact scope but no persisted freeze record: fail closed.
+      p=plan(raw,expectedIdentity(),monotonicClock(),j);
+      checkEvent(event,j);
+      const scope=scopeOf(p.meta),sameScope=j.last!==null&&scopeOf(j.last)===scope;
       if(sameScope)check(j.finals&&j.finals.scope===scope,'FINALS_RECORD_MISSING');
-      const frozen=sameScope?j.finals.levels:{};
-      for(const l of p.payload.lines)if(Object.hasOwn(frozen,l.id))check(p.states[l.id]==='final'&&l.price===frozen[l.id],'COMPLETED_LEVEL_CHANGED');
-      const levels={...frozen};
+      const frozenIds=sameScope?j.finals.ids:[];
+      const known=sameScope&&memory&&memory.scope===scope&&memory.digest===j.projectionDigest&&memory.snapshot===j.last.snapshot_id&&sameSet(Object.keys(memory.levels),frozenIds);
+      if(known)levels={...memory.levels};
+      else{
+        levels={};
+        if(sameScope&&frozenIds.length){
+          // Only the already approved WHOLE projection fingerprint is persisted.
+          // No individual price hash, encrypted price or reversible value is stored.
+          // If the old projection cannot be reproduced, no restart authorization.
+          check(projectionDigest(p)===j.projectionDigest,'FINAL_CONSISTENCY_UNPROVEN');
+          check(sameSet(frozenIds,p.payload.lines.filter(l=>p.states[l.id]==='final').map(l=>l.id)),'FINAL_CONSISTENCY_UNPROVEN');
+          for(const id of frozenIds){
+            const l=p.payload.lines.find(x=>x.id===id);
+            check(l&&p.states[id]==='final','FINAL_CONSISTENCY_UNPROVEN');
+            if(j.registry.entries.some(e=>e.id===id))finalProof.push({id,price:l.price});
+            else check(j.pending&&j.registry.entries.length===0&&mode==='restore','FINAL_CONSISTENCY_UNPROVEN');
+            levels[id]=l.price;
+          }
+        }else if(sameScope){check(projectionDigest(p)===j.projectionDigest,'FINAL_CONSISTENCY_UNPROVEN');check(!p.payload.lines.some(l=>p.states[l.id]==='final'),'FINALS_RECORD_MISSING');}
+      }
+      for(const l of p.payload.lines)if(Object.hasOwn(levels,l.id))check(p.states[l.id]==='final'&&l.price===levels[l.id],'COMPLETED_LEVEL_CHANGED');
       for(const l of p.payload.lines)if(p.states[l.id]==='final')levels[l.id]=l.price;
-      finalsRec={scope,levels};
-    }catch(e){const result=await clear(j,'REJECTED_CLEARED');return {...result,rejection:e.message};}
-    latest=null;status='STALE_OR_UNCERTAIN';
-    const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false,projectionDigest:projectionDigest(p),finals:finalsRec};
+      finalsRec={scope,ids:Object.keys(levels).sort()};
+      check(finalsRec.ids.length<=100,'INVALID_FINALS_RECORD');
+      if(requireInspect)check(inspected===identityKey(),'PREFLIGHT_REQUIRED');
+    }catch(e){stale();return {status:'STOPPED',rejection:e.message,current:false};}
+    stale();const attemptEpoch=epoch,attemptIdentity=identityKey();
+    const guard=()=>epoch===attemptEpoch&&identityKey()===attemptIdentity;
+    const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false,projectionDigest:projectionDigest(p),finals:finalsRec,event:event??j.event??null};
     // Persist watermark before invoking, but retain old chart contract until a verified result.
     await store.write(candidate);
-    const r=await invoke(j,mode,p.meta.contract,p.payload,categories);
+    const r=await invoke(j,mode,p.meta.contract,p.payload,categories,finalProof,guard);
     if(r.status!=='SYNCED'){
-      if(r.status==='STOPPED'&&r.attempted===false)await store.write({...candidate,pending:j.pending});
+      if(r.status==='STOPPED'&&r.attempted===false)await store.write(j);
       return {status:'STOPPED',error:r.error,current:false};
     }
     const desired=p.payload.lines.filter(x=>categories.includes(x.category)).map(x=>x.id);
     const next=verifyResult(r,j.registry,desired,mode);
     await store.write({...candidate,contract:p.meta.contract,registry:next,pending:false});
-    if(clock()>=p.payload.expiresAt)return clear(await read(),'EXPIRED_CLEARED');
+    memory={scope:finalsRec.scope,levels,digest:candidate.projectionDigest,snapshot:p.meta.snapshot_id};
+    if(!guard()||monotonicClock()>=p.payload.expiresAt){stale();return {status:'STALE_RETAINED',current:false};}
     latest=p;status='MOCK_CURRENT';
     return {status:'SYNCED',current:true,counts:r.counts,unavailable:p.unavailable,unsupported_zones:p.unsupported_zones};
   }
   return Object.freeze({
     inspect:()=>locked(async()=>{
-      const j=await read(),contract=j?.contract??expectedIdentity()?.contract;
+      const j=await read(),contract=expectedIdentity()?.contract;
+      inspected=null;
       check(quarter(contract),'INVALID_EXPECTED_CONTRACT');
       const r=await invoke(j,'inspect',contract,null,[]);
       if(!j&&r.status==='READY'){
         const next=registry(r.registry);check(next.entries.length===0,'INVALID_INITIAL_REGISTRY');
-        await store.write({registry:next,pending:false,contract,last:null,expiresAt:null,blocked:false,projectionDigest:null,finals:null});
+        await store.write({registry:next,pending:false,contract,last:null,expiresAt:null,blocked:false,projectionDigest:null,finals:null,event:null});
       }
-      if(r.status!=='READY'){latest=null;status='STALE_OR_UNCERTAIN';}
+      if(['READY','RESTORE_REQUIRED'].includes(r.status))inspected=identityKey();
+      if(r.status!=='READY')stale();
       return {status:r.status,error:r.error,current:false};
     }),
-    apply:(raw,categories=cats)=>locked(()=>apply(raw,categories,'apply')),
-    restore:(raw,categories=cats)=>locked(()=>apply(raw,categories,'restore')),
-    refresh:(categories=cats)=>locked(async()=>{
-      if(!latest)return clear(await read(),'NO_CURRENT_PUBLICATION');
-      return apply(latest,categories,'refresh');
-    }),
-    invalidate:()=>locked(async()=>clear(await read(),'INVALIDATED_CLEARED')),
+    // These are privileged synthetic commands; the consumer supplies an explicit
+    // owner gesture and a fresh signed request. No cached or background refresh.
+    apply:(raw,categories=cats,opts={})=>opts.ownerInitiated===true?locked(()=>apply(raw,categories,'apply',opts.event,opts.requireInspect)):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false}),
+    restore:(raw,categories=cats,opts={})=>opts.ownerInitiated===true?locked(()=>apply(raw,categories,'restore',opts.event,opts.requireInspect)):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false}),
+    refresh:()=>{stale();return Promise.resolve({status:'STOPPED',error:'FRESH_OWNER_SYNC_REQUIRED',current:false});},
+    markStale:()=>{stale();},
+    clear:({ownerInitiated=false}={})=>ownerInitiated===true?locked(async()=>clear(await read(),'CLEARED')):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false}),
+    invalidate:(event=null)=>{stale();return locked(async()=>{
+      const j=await read();checkEvent(event,j);
+      if(j)await store.write({...j,blocked:true,event:event??j.event??null,finals:j.finals??null});
+      return {status:'INVALIDATED_RETAINED',current:false};
+    });},
     expire:()=>locked(async()=>{
-      if(latest&&clock()<latest.payload.expiresAt&&['contract','contract_id','rollover_id','session_id','trading_date','namespace'].every(k=>expectedIdentity()?.[k]===latest.meta[k]))return {status:'MOCK_CURRENT',current:true};
-      return clear(await read(),'EXPIRED_CLEARED');
+      if(latest&&monotonicClock()<latest.payload.expiresAt&&['contract','contract_id','rollover_id','session_id','trading_date','namespace'].every(k=>expectedIdentity()?.[k]===latest.meta[k]))return {status:'MOCK_CURRENT',current:true};
+      stale();const j=await read();if(j)await store.write({...j,blocked:true,finals:j.finals??null});
+      return {status:'EXPIRED_RETAINED',current:false};
     }),
-    view:()=>{const current=status==='MOCK_CURRENT'&&!!latest&&clock()<latest.payload.expiresAt&&['contract','contract_id','rollover_id','session_id','trading_date','namespace'].every(k=>expectedIdentity()?.[k]===latest.meta[k]);return {status:current?status:status==='MOCK_CURRENT'?'STALE_OR_UNCERTAIN':status,current};}
+    view:()=>{const t=clock();const current=status==='MOCK_CURRENT'&&!!latest&&integer(t)&&t>=clockHigh&&t<latest.payload.expiresAt&&['contract','contract_id','rollover_id','session_id','trading_date','namespace'].every(k=>expectedIdentity()?.[k]===latest.meta[k]);if(!current&&status==='MOCK_CURRENT')stale();return {status,current};}
   });
 }
 module.exports={controller,plan,cats};
