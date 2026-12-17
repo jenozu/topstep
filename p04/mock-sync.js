@@ -12,6 +12,10 @@ const integer=x=>Number.isSafeInteger(x)&&x>=0;
 const copy=x=>JSON.parse(JSON.stringify(x));
 const sameSet=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
 const unique=a=>new Set(a).size===a.length;
+const IDENTITY=['symbol','namespace','data_source','metadata_verified','contract','contract_id','rollover_id','session_id','trading_date'];
+const validEvent=e=>keys(e,'instance_id event_seq invalidated snapshot_id')&&id(e.instance_id)&&integer(e.event_seq)&&e.event_seq>0&&typeof e.invalidated==='boolean'&&(e.invalidated?e.snapshot_id===null:id(e.snapshot_id));
+// True when invalidation `e` covers a record or publication whose event watermark is `own`.
+const covers=(e,own)=>!own||(own.instance_id===e.instance_id&&own.event_seq<=e.event_seq);
 function check(ok,code){if(!ok)throw Error(code);}
 function meta(m){
   check(keys(m,'snapshot_id session_id contract_id contract symbol namespace data_source metadata_verified rollover_id trading_date asOf analysisAt sequence revision supersedes_id issuedAt providerObservedAt completedAt providerExpiresAt serverLeaseExpiresAt completedExpiresAt originalExpiresAt digest'),'INVALID_META');
@@ -47,7 +51,7 @@ function plan(raw,expected,now,old){
   const p=copy(raw);check(keys(p,'meta payload unavailable unsupported_zones states response'),'INVALID_PLAN');
   const m=p.meta,d=p.payload;meta(m);
   check(keys(p.response,'at expiresAt')&&integer(p.response.at)&&integer(p.response.expiresAt)&&m.issuedAt<=p.response.at&&p.response.at<=now&&p.response.at<p.response.expiresAt&&p.response.expiresAt<=Math.min(m.providerExpiresAt,m.serverLeaseExpiresAt),'INVALID_RESPONSE_CLOCK');
-  check(expected&&['symbol','namespace','data_source','metadata_verified','contract','contract_id','rollover_id','session_id','trading_date'].every(k=>expected[k]===m[k]),'EXACT_IDENTITY_MISMATCH');
+  check(expected&&IDENTITY.every(k=>expected[k]===m[k]),'EXACT_IDENTITY_MISMATCH');
   check(keys(d,'version source contract issuedAt expiresAt lines')&&d.version===1&&d.source==='synthetic'&&d.contract===m.contract&&d.issuedAt===m.issuedAt&&integer(d.expiresAt)&&d.expiresAt<=Math.min(m.originalExpiresAt,p.response.expiresAt)&&d.expiresAt-d.issuedAt<=300000,'INVALID_PAYLOAD_CLOCK');
   check(Array.isArray(d.lines)&&d.lines.length<=100&&Array.isArray(p.unavailable)&&unique(p.unavailable)&&p.unavailable.every(c=>cats.includes(c))&&Array.isArray(p.unsupported_zones)&&unique(p.unsupported_zones)&&p.unsupported_zones.every(id),'INVALID_CATEGORIES');
   const ids=[];
@@ -83,8 +87,32 @@ function verifyResult(r,old,desired,mode){
 function controller({mockWindow,clock,store,locks,expectedIdentity}){
   check(mockWindow&&typeof clock==='function'&&store&&locks&&typeof expectedIdentity==='function','MOCK_DEPENDENCIES_REQUIRED');
   let latest=null,status='NO_CURRENT_PUBLICATION',busy=false, memory=null, inspected=null, epoch=0, clockHigh=-1;
-  const identityKey=()=>JSON.stringify(['symbol','namespace','data_source','metadata_verified','contract','contract_id','rollover_id','session_id','trading_date'].map(k=>expectedIdentity()?.[k]));
+  const identityKey=()=>JSON.stringify(IDENTITY.map(k=>expectedIdentity()?.[k]));
+  const identityMatches=m=>IDENTITY.every(k=>expectedIdentity()?.[k]===m[k]);
   const stale=()=>{epoch++;latest=null;status='STALE_OR_UNCERTAIN';};
+  // External revocations (disconnect, invalidation, markStale) are counted apart from
+  // internal staleness so that one arriving before an attempt's first await still stops it.
+  let revocations=0,invalidatedAt=0,invalidatedEvent=null,journalQueue=Promise.resolve();
+  const revoke=()=>{revocations++;stale();};
+  // All journal access is serialized so an invalidation can be recorded while a writer
+  // holds the chart lock, without either write losing the other.
+  const journalTask=fn=>{const out=journalQueue.then(fn);journalQueue=out.catch(()=>{});return out;};
+  // Write for an operation begun at revocation count `since`. An invalidation that arrived
+  // during it, or one already stored or held that covers this record, is carried forward.
+  // The stored event watermark is never moved backwards.
+  const persist=(j,since)=>journalTask(async()=>{
+    const stored=(await store.read())?.event;
+    let next=invalidatedAt>since?{...j,blocked:true}:j;
+    for(const e of [stored,invalidatedEvent]){
+      if(!e||!validEvent(e)||!e.invalidated)continue;
+      const own=next.event;
+      // A record that already carries this invalidation keeps its own blocked flag.
+      if(own?.invalidated&&own.instance_id===e.instance_id&&own.event_seq===e.event_seq)continue;
+      if(covers(e,own)||(e===invalidatedEvent&&invalidatedAt>since&&own.instance_id!==e.instance_id))next={...next,blocked:true,event:e};
+    }
+    await store.write(next);
+    return next;
+  });
   const monotonicClock=()=>{const t=clock();check(integer(t)&&t>=clockHigh,'CLOCK_REGRESSION');clockHigh=t;return t;};
   const scopeOf=m=>[m.contract_id,m.rollover_id,m.session_id,m.trading_date].join('|');
   async function locked(fn){
@@ -95,7 +123,8 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
     });}catch(e){stale();return {status:'STOPPED',error:/^[A-Z_]+$/.test(e?.message)?e.message:'MOCK_OR_STORAGE_FAILURE',current:false};}
     finally{busy=false;}
   }
-  async function read(){
+  const read=()=>journalTask(readNow);
+  async function readNow(){
     const j=await store.read();
     if(j===null)return null;
     check((keys(j,'registry pending contract last expiresAt blocked projectionDigest')||keys(j,'registry pending contract last expiresAt blocked projectionDigest finals')||keys(j,'registry pending contract last expiresAt blocked projectionDigest finals event')||keys(j,'registry pending contract last expiresAt blocked projectionDigest event'))&&typeof j.pending==='boolean'&&typeof j.blocked==='boolean'&&quarter(j.contract),'INVALID_JOURNAL');
@@ -114,28 +143,28 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
     if(j.event!==undefined&&j.event!==null)check(validEvent(j.event),'INVALID_EVENT_WATERMARK');
     return j;
   }
-  const validEvent=e=>keys(e,'instance_id event_seq invalidated snapshot_id')&&id(e.instance_id)&&integer(e.event_seq)&&e.event_seq>0&&typeof e.invalidated==='boolean'&&(e.invalidated?e.snapshot_id===null:id(e.snapshot_id));
   function checkEvent(e,j){if(!e)return;check(validEvent(e),'INVALID_EVENT_WATERMARK');const w=j?.event;if(w&&w.instance_id===e.instance_id){check(e.event_seq>=w.event_seq,'EVENT_SEQ_REGRESSION');check(e.event_seq!==w.event_seq||(!w.invalidated&&(e.invalidated||e.snapshot_id===w.snapshot_id)),'INVALIDATED_EVENT');}}
   async function invoke(j,mode,contract,payload,categories,finalProof=[],guard){
     const wire=JSON.stringify({mode,expectedContract:contract,practiceConfirmed:true,registry:j?.registry??null,pending:j?.pending??false,payload,categories,finalProof});
     return runP04Mock(wire,mockWindow,monotonicClock,guard);
   }
-  async function clear(j,why){
+  async function clear(j,why,since){
     latest=null;status='STALE_OR_UNCERTAIN';
     if(!j)return {status:why,current:false,owned:0};
     check(!j.pending,'UNCERTAIN_TRANSACTION_RELOAD_REQUIRED');
     const blocked={...j,blocked:true};
-    await store.write({...blocked,pending:true});
+    await persist({...blocked,pending:true},since);
     const r=await invoke(j,'clear',j.contract,null,[]);
     if(r.status!=='SYNCED'){
-      if(r.status==='STOPPED'&&r.attempted===false)await store.write(blocked);
+      if(r.status==='STOPPED'&&r.attempted===false)await persist(blocked,since);
+      else if(invalidatedAt>since)await persist({...blocked,pending:true},since);
       return {status:'STOPPED',error:r.error,current:false};
     }
     const next=verifyResult(r,j.registry,[],'clear');
-    await store.write({...blocked,registry:next,pending:false});
+    await persist({...blocked,registry:next,pending:false},since);
     status=why;return {status:why,current:false,counts:r.counts};
   }
-  async function apply(raw,categories,mode,event=null,requireInspect=false){
+  async function apply(raw,categories,mode,since,event=null,requireInspect=false){
     const j=await read();
     check(j,'PREFLIGHT_REQUIRED');
     let p,finalsRec,levels,finalProof=[];
@@ -143,6 +172,7 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
       check(Array.isArray(categories)&&unique(categories)&&categories.every(c=>cats.includes(c)),'INVALID_CATEGORIES');
       p=plan(raw,expectedIdentity(),monotonicClock(),j);
       checkEvent(event,j);
+      checkEvent(event,{event:invalidatedEvent});
       const scope=scopeOf(p.meta),sameScope=j.last!==null&&scopeOf(j.last)===scope;
       if(sameScope)check(j.finals&&j.finals.scope===scope,'FINALS_RECORD_MISSING');
       const frozenIds=sameScope?j.finals.ids:[];
@@ -172,55 +202,76 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
       if(requireInspect)check(inspected===identityKey(),'PREFLIGHT_REQUIRED');
     }catch(e){stale();return {status:'STOPPED',rejection:e.message,current:false};}
     stale();const attemptEpoch=epoch,attemptIdentity=identityKey();
-    const guard=()=>epoch===attemptEpoch&&identityKey()===attemptIdentity;
+    const guard=()=>revocations===since&&epoch===attemptEpoch&&identityKey()===attemptIdentity;
+    const revoked=()=>({status:'STOPPED',error:'AUTHORITY_CHANGED',current:false});
+    if(!guard())return revoked();
     const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false,projectionDigest:projectionDigest(p),finals:finalsRec,event:event??j.event??null};
     // Persist watermark before invoking, but retain old chart contract until a verified result.
-    await store.write(candidate);
+    const held=await persist(candidate,since);
+    // Nothing has touched the chart yet: put the prior record back and stop.
+    if(!guard()||held.blocked){await persist(j,since);return revoked();}
+    // A writer that stops after an invalidation records it again on the way out, so
+    // one failed invalidation write does not leave the older watermark in storage.
+    const latch=async()=>{if(invalidatedAt>since)await persist(candidate,since);};
     const r=await invoke(j,mode,p.meta.contract,p.payload,categories,finalProof,guard);
     if(r.status!=='SYNCED'){
-      if(r.status==='STOPPED'&&r.attempted===false)await store.write(j);
+      if(r.status==='STOPPED'&&r.attempted===false)await persist(j,since);
+      else await latch();
       return {status:'STOPPED',error:r.error,current:false};
     }
     const desired=p.payload.lines.filter(x=>categories.includes(x.category)).map(x=>x.id);
     const next=verifyResult(r,j.registry,desired,mode);
-    await store.write({...candidate,contract:p.meta.contract,registry:next,pending:false});
+    const written=await persist({...candidate,contract:p.meta.contract,registry:next,pending:false},since);
     memory={scope:finalsRec.scope,levels,digest:candidate.projectionDigest,snapshot:p.meta.snapshot_id};
-    if(!guard()||monotonicClock()>=p.payload.expiresAt){stale();return {status:'STALE_RETAINED',current:false};}
+    if(written.blocked||!guard()||monotonicClock()>=p.payload.expiresAt){stale();return {status:'STALE_RETAINED',current:false};}
     latest=p;status='MOCK_CURRENT';
     return {status:'SYNCED',current:true,counts:r.counts,unavailable:p.unavailable,unsupported_zones:p.unsupported_zones};
   }
   return Object.freeze({
-    inspect:()=>locked(async()=>{
-      const j=await read(),contract=expectedIdentity()?.contract;
+    inspect:()=>{const since=revocations;return locked(async()=>{
+      // Bind only the identity that was current when this Inspect was requested.
       inspected=null;
+      const identity=identityKey(),contract=expectedIdentity()?.contract;
+      const unchanged=()=>check(identityKey()===identity,'EXACT_IDENTITY_MISMATCH');
+      const j=await read();
+      unchanged();
       check(quarter(contract),'INVALID_EXPECTED_CONTRACT');
       const r=await invoke(j,'inspect',contract,null,[]);
+      unchanged();
       if(!j&&r.status==='READY'){
         const next=registry(r.registry);check(next.entries.length===0,'INVALID_INITIAL_REGISTRY');
-        await store.write({registry:next,pending:false,contract,last:null,expiresAt:null,blocked:false,projectionDigest:null,finals:null,event:null});
+        await persist({registry:next,pending:false,contract,last:null,expiresAt:null,blocked:false,projectionDigest:null,finals:null,event:null},since);
       }
-      if(['READY','RESTORE_REQUIRED'].includes(r.status))inspected=identityKey();
+      unchanged();
+      if(['READY','RESTORE_REQUIRED'].includes(r.status))inspected=identity;
       if(r.status!=='READY')stale();
       return {status:r.status,error:r.error,current:false};
-    }),
+    });},
     // These are privileged synthetic commands; the consumer supplies an explicit
     // owner gesture and a fresh signed request. No cached or background refresh.
-    apply:(raw,categories=cats,opts={})=>opts.ownerInitiated===true?locked(()=>apply(raw,categories,'apply',opts.event,opts.requireInspect)):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false}),
-    restore:(raw,categories=cats,opts={})=>opts.ownerInitiated===true?locked(()=>apply(raw,categories,'restore',opts.event,opts.requireInspect)):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false}),
+    apply:(raw,categories=cats,opts={})=>{const since=revocations;return opts.ownerInitiated===true?locked(()=>apply(raw,categories,'apply',since,opts.event,opts.requireInspect)):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false});},
+    restore:(raw,categories=cats,opts={})=>{const since=revocations;return opts.ownerInitiated===true?locked(()=>apply(raw,categories,'restore',since,opts.event,opts.requireInspect)):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false});},
     refresh:()=>{stale();return Promise.resolve({status:'STOPPED',error:'FRESH_OWNER_SYNC_REQUIRED',current:false});},
-    markStale:()=>{stale();},
-    clear:({ownerInitiated=false}={})=>ownerInitiated===true?locked(async()=>clear(await read(),'CLEARED')):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false}),
-    invalidate:(event=null)=>{stale();return locked(async()=>{
-      const j=await read();checkEvent(event,j);
-      if(j)await store.write({...j,blocked:true,event:event??j.event??null,finals:j.finals??null});
-      return {status:'INVALIDATED_RETAINED',current:false};
-    });},
-    expire:()=>locked(async()=>{
-      if(latest&&monotonicClock()<latest.payload.expiresAt&&['contract','contract_id','rollover_id','session_id','trading_date','namespace'].every(k=>expectedIdentity()?.[k]===latest.meta[k]))return {status:'MOCK_CURRENT',current:true};
-      stale();const j=await read();if(j)await store.write({...j,blocked:true,finals:j.finals??null});
+    markStale:()=>{revoke();},
+    clear:({ownerInitiated=false}={})=>{const since=revocations;return ownerInitiated===true?locked(async()=>clear(await read(),'CLEARED',since)):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false});},
+    // Invalidation never touches the chart, so it does not wait for (or lose to) the
+    // single chart writer. It is recorded through the serialized journal queue.
+    invalidate:(event=null)=>{
+      revoke();invalidatedAt=revocations;
+      if(event&&validEvent(event)&&event.invalidated&&(covers(event,invalidatedEvent)||event.instance_id!==invalidatedEvent.instance_id))invalidatedEvent={...event};
+      return journalTask(async()=>{
+        const j=await readNow();checkEvent(event,j);
+        if(j)await store.write({...j,blocked:true,event:event??j.event??null,finals:j.finals??null});
+        return {status:'INVALIDATED_RETAINED',current:false};
+      }).catch(e=>{stale();return {status:'STOPPED',error:/^[A-Z_]+$/.test(e?.message)?e.message:'MOCK_OR_STORAGE_FAILURE',current:false};});
+    },
+    expire:()=>{const since=revocations;return locked(async()=>{
+      if(latest&&monotonicClock()<latest.payload.expiresAt&&identityMatches(latest.meta))return {status:'MOCK_CURRENT',current:true};
+      stale();const j=await read();if(j)await persist({...j,blocked:true,finals:j.finals??null},since);
       return {status:'EXPIRED_RETAINED',current:false};
-    }),
-    view:()=>{const t=clock();const current=status==='MOCK_CURRENT'&&!!latest&&integer(t)&&t>=clockHigh&&t<latest.payload.expiresAt&&['contract','contract_id','rollover_id','session_id','trading_date','namespace'].every(k=>expectedIdentity()?.[k]===latest.meta[k]);if(!current&&status==='MOCK_CURRENT')stale();return {status,current};}
+    });},
+    // An observed time becomes the floor, so a later rollback cannot read as current.
+    view:()=>{const t=clock();const current=status==='MOCK_CURRENT'&&!!latest&&integer(t)&&t>=clockHigh&&t<latest.payload.expiresAt&&identityMatches(latest.meta);if(current)clockHigh=t;else if(status==='MOCK_CURRENT')stale();return {status,current};}
   });
 }
 module.exports={controller,plan,cats};

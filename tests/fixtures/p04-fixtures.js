@@ -53,7 +53,7 @@ function setup(first=publication()){
   const createRaw=()=>controller({mockWindow:w,clock:()=>current,store,locks,expectedIdentity:()=>expected});
   // Direct P04 unit tests explicitly emulate owner commands; raw seam remains available for denial tests.
   const create=()=>{const c=createRaw();return {...c,apply:(p,cats,opts={ownerInitiated:true})=>c.apply(p,cats,opts),restore:(p,cats,opts={ownerInitiated:true})=>c.restore(p,cats,opts)};};
-  return {user,m,calls,create,createRaw,controller:create(),journal:()=>clone(saved),setJournal:x=>{saved=clone(x);},setNow:x=>current=x,
+  return {user,m,calls,store,create,createRaw,controller:create(),journal:()=>clone(saved),setJournal:x=>{saved=clone(x);},setNow:x=>current=x,
     setExpected:p=>expected=p.meta,setSymbol:x=>symbol=x,setFailure:x=>failure=x,setFailWrite:()=>failWrite=true,
     reload:(keep=false)=>{frame.id+='r';frame.src+='r';frame.contentWindow.document={};if(!keep)for(const k of m.keys())if(!user.includes(k))m.delete(k);}};
 }

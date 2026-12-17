@@ -92,6 +92,8 @@ function createConsumer({controller,clock,verify,expectedProducer,expectedIdenti
   check(controller&&typeof clock==='function'&&typeof verify==='function'&&expectedProducer&&typeof expectedIdentity==='function'&&typeof randomNonce==='function','CONSUMER_DEPENDENCIES_REQUIRED');
   let watermark=null,pendingNonce=null,paired=true;const used=new Set();
   const stop=code=>({status:'STOPPED',error:code,current:false});
+  // The in-memory watermark only moves forward; an invalidation wins a tie.
+  const raise=next=>{if(!watermark||watermark.instance_id!==next.instance_id||next.event_seq>watermark.event_seq||(next.event_seq===watermark.event_seq&&next.invalidated))watermark=next;};
   return Object.freeze({
     /* Issue one single-use nonce for the next owner-initiated request. */
     requestNonce(){check(paired,'PAIRING_REQUIRED');check(used.size<4096,'PAIRING_RENEWAL_REQUIRED');const n=randomNonce();check(nonceOk(n)&&!used.has(n),'NONCE_GENERATION_FAILED');pendingNonce=n;return n;},
@@ -111,17 +113,21 @@ function createConsumer({controller,clock,verify,expectedProducer,expectedIdenti
         const current=validateHeader(env,{now,expected:expectedProducer,nonce,verify,watermark:w});
         if(!current){
           const next={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:true,snapshot_id:null};
+          // Latch before persisting: a slow or failed write must not let an older publication pass.
+          raise(next);
           const r=await controller.invalidate(next);
-          if(r.status!=='STOPPED')watermark=next;
           return {...r,reason:env.reason,current:false};
         }
+        // Disconnect may have completed while the journal was being read.
+        if(!paired)return stop('PAIRING_REQUIRED');
         p=validateCurrent(env,{now},expectedIdentity(),journal);
         if(w&&env.publication_event_seq===w.event_seq&&w.snapshot_id!==p.meta.snapshot_id)throw Error('EVENT_SEQ_REUSED');
       }catch(e){controller.markStale();return stop(/^[A-Z_]+$/.test(e?.message)?e.message:'VALIDATION_FAILURE');}
       const next={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:false,snapshot_id:p.meta.snapshot_id};
       const command=recovery===true?controller.restore:controller.apply;
       const r=await command(p,categories,{ownerInitiated:true,event:next,requireInspect:true});
-      if(r.status==='SYNCED')watermark=next;
+      if(r.status==='SYNCED')raise(next);
+      if(r.current&&!paired)return {status:'STALE_RETAINED',current:false};
       return r;
     },
     /* Cached data never authorizes a mutation. Re-pairing means a new consumer. */
