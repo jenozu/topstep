@@ -26,7 +26,7 @@ test('visibility and explicit unavailable categories remove only assistant drawi
   a.ok(r.unavailable.includes('london'));preserved(f);
 });
 test('exact expiry, repeated response cannot renew accepted lease, no historical resurrection',async()=>{
-  const p=publication(),f=setup(p);await init(f,p);
+  const p=publication();p.meta.providerExpiresAt=p.meta.originalExpiresAt=T+15000;const f=setup(p);await init(f,p);
   const duplicate=clone(p);duplicate.payload.expiresAt=T+14000;duplicate.response.expiresAt=T+14000;
   f.setNow(T+9000);a.equal((await f.controller.apply(duplicate)).status,'SYNCED');a.equal(f.journal().expiresAt,T+10000);
   f.setNow(T+10000);a.equal(f.controller.view().current,false);

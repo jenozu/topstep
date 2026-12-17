@@ -53,7 +53,8 @@ test('provenance: missing/forged signature, wrong key, issuer, instance, audienc
     [(r,n)=>r.prod.current(p,{nonce:n,over:{audience:'extension:other'}}),'AUDIENCE_MISMATCH'],
     [(r,n)=>r.prod.current(p,{nonce:n+'x'}),'NONCE_MISMATCH'],
     [(r,n)=>{const e=r.prod.current(p,{nonce:n});delete e.signature;return e;},'INVALID_ENVELOPE_FIELDS'],
-    [(r,n)=>r.prod.current(p,{nonce:n,over:{schema_version:2}}),'UNKNOWN_SCHEMA_OR_PURPOSE'],
+    [(r,n)=>r.prod.current(p,{nonce:n,over:{schema_version:1}}),'UNKNOWN_SCHEMA_OR_PURPOSE'],
+    [(r,n)=>r.prod.current(p,{nonce:n,over:{schema_version:3}}),'UNKNOWN_SCHEMA_OR_PURPOSE'],
     [(r,n)=>r.prod.current(p,{nonce:n,over:{purpose:'historical'}}),'UNKNOWN_SCHEMA_OR_PURPOSE'],
     [(r,n)=>r.prod.current(p,{nonce:n,over:{extra:1}}),'INVALID_ENVELOPE_FIELDS'],
   ];

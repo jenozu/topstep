@@ -116,7 +116,7 @@ test('[A03][A04][A05] tampered price/readiness, impostor key, nonce replay and w
 test('[A06] malformed envelopes each independently rejected (unknown version/field, non-finite price, depth)',async()=>{
   const p=publication();
   const variants=[
-    [{over:{schema_version:2}},'UNKNOWN_SCHEMA_OR_PURPOSE'],[{over:{unknown:1}},'INVALID_ENVELOPE_FIELDS'],
+    [{over:{schema_version:1}},'UNKNOWN_SCHEMA_OR_PURPOSE'],[{over:{schema_version:3}},'UNKNOWN_SCHEMA_OR_PURPOSE'],[{over:{unknown:1}},'INVALID_ENVELOPE_FIELDS'],
     [{mut:e=>{e.payload.lines[0].price=Infinity;}},'SIGNATURE_INVALID'],[{mut:e=>{e.payload.lines[0].price=NaN;}},'SIGNATURE_INVALID'],
     [{mut:e=>{let o={};e.meta.deep=o;for(let i=0;i<12;i++){o.x={};o=o.x;}}},'SIGNATURE_INVALID'],
   ];
@@ -161,7 +161,7 @@ test('[A15] envelope bound to another nonce/request or instance is rejected',asy
 test('[T01][T02][T03][T04] exact equality at each original deadline rejects; one ms earlier is accepted',async()=>{
   const shape=(field,at)=>{const p=publication();const m=p.meta;
     if(field!=='response'){m[field]=at;m.originalExpiresAt=Math.min(m.providerExpiresAt,m.serverLeaseExpiresAt,m.completedExpiresAt);}
-    p.response.expiresAt=Math.min(p.response.expiresAt,m.originalExpiresAt,at);p.payload.expiresAt=p.response.expiresAt;return p;};
+    p.response.expiresAt=Math.min(p.response.expiresAt,m.originalExpiresAt,at);p.payload.expiresAt=m.originalExpiresAt;return p;};
   for(const [field,code] of [['serverLeaseExpiresAt','SERVER_LEASE_EXPIRED'],['providerExpiresAt','PROVIDER_EXPIRED'],['completedExpiresAt','COMPLETED_CANDLE_EXPIRED'],['response','EXPIRED_RESPONSE']]){
     const at=T+7000;
     let r=rig();await ready(r);r.setNow(at-1);a.equal((await sync(r,shape(field,at))).status,'SYNCED',field);
@@ -176,7 +176,7 @@ test('[T05][A13] missing deadline, future issue and extended-lease restatement o
   r=rig();await ready(r);const fut=publication();fut.meta.issuedAt=T+1;await refused(r,sync(r,fut),'FUTURE_PUBLICATION');
   r=rig();await ready(r);await ok(r,publication());
   const ext=publication();ext.meta.serverLeaseExpiresAt=T+40000;ext.meta.providerExpiresAt=T+30000;ext.meta.originalExpiresAt=T+30000;
-  ext.response.expiresAt=T+25000;ext.payload.expiresAt=T+25000;
+  ext.response.expiresAt=T+25000;ext.payload.expiresAt=T+30000;
   r.setNow(T+9000);const out=await sync(r,ext,{event:2});a.notEqual(out.status,'SYNCED');a.equal(r.f.journal().expiresAt<=T+10000,true);
 });
 

@@ -11,7 +11,7 @@ function publication({time=T,sequence=1,session='session:1',contract='MNQH27',ro
   const contract_id='SYNTH:MNQ:'+contract;
   const meta={snapshot_id:'snapshot:'+session+':'+sequence,session_id:session,contract_id,contract,symbol:'MNQ',
     namespace:'synthetic',data_source:'synthetic',metadata_verified:false,rollover_id:roll,trading_date:date,asOf:time,
-    analysisAt:time,sequence,revision:0,supersedes_id:null,issuedAt:time,providerObservedAt:time,completedAt:time,providerExpiresAt:time+15000,serverLeaseExpiresAt:time+20000,completedExpiresAt:time+90000,originalExpiresAt:time+15000};
+    analysisAt:time,sequence,revision:0,supersedes_id:null,issuedAt:time,providerObservedAt:time,completedAt:time,providerExpiresAt:time+10000,serverLeaseExpiresAt:time+20000,completedExpiresAt:time+90000,originalExpiresAt:time+10000};
   const lines=[],states={};
   const add=(category,label,price,state,levelId)=>{
     const id='drawing:'+digest([['MNQ',contract_id,roll,'synthetic'],session,levelId,'horizontal_line']).slice(0,24);
