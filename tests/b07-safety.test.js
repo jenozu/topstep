@@ -268,7 +268,7 @@ test('[A09][A07] restart resets event watermark but canonical journal order stil
   a.ok(r.f.calls.slice(calls).every(c=>c==='remove'));idSet(r);
 });
 
-test('[T14] final completed level changed after restart must not be accepted as current',{todo:'DEFECT: final-level freeze is in-memory only (mock-sync finals); not persisted across restart'},async()=>{
+test('[T14] final completed level changed after restart must not be accepted as current',async()=>{
   const r=rig();await ready(r);await ok(r,publication());
   r.restart();r.setNow(T+1000);const q=publication({time:T+1000,sequence:2});q.payload.lines[0].price+=0.25;
   const out=await sync(r,q,{event:2});a.notEqual(out.status,'SYNCED');
