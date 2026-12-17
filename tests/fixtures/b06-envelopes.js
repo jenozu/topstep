@@ -17,7 +17,7 @@ function producer(identity=PRODUCER){
   function current(pub,{nonce,event=1,over={}}={}){
     const p=clone(pub);
     return signEnv({schema_version:1,purpose:'current_contextual_projection',...identity,publication_event_seq:event,request_nonce:nonce,
-      context_current:true,reason:'current',meta:p.meta,response:p.response,payload:p.payload,states:p.states,
+      context_current:true,reason:'current',readiness:p.meta.revision===0?'context_ready_analysis_pending':'full_analysis_ready',meta:p.meta,response:p.response,payload:p.payload,states:p.states,
       unavailable:p.unavailable,unsupported_zones:p.unsupported_zones,signature:undefined,...over});
   }
   function noncurrent({nonce,event,reason='invalidated',at,expiresAt}){

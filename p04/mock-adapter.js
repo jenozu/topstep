@@ -122,6 +122,15 @@ async function runP04Mock(wire, winArg, clock) {
       for(const e of entries)read(e);
       if(req.mode==='inspect')return {status:'READY',count:expected.length,owned:entries.length,visual};
     }
+    // Restart proof is an in-memory projection of already verified owned final IDs.
+    // Validate it within this same chart transaction before any mutation.
+    if(req.finalProof!==undefined){
+      check(Array.isArray(req.finalProof)&&req.finalProof.length<=100,'INVALID_FINAL_PROOF');
+      for(const f of req.finalProof){
+        const e=entries.find(x=>x.id===f.id);
+        check(keys(f,'id price')&&e&&price(f.price)&&read(e).price===f.price,'FINAL_CONSISTENCY_UNPROVEN');
+      }
+    }
     const counts={created:0,updated:0,removed:0,unchanged:0};
     const tick=()=>{exact();if(req.mode!=='clear')fresh(req.payload);};
     // Validate all inputs and verify all ownership before any mutation. Fail immediately

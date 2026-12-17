@@ -126,7 +126,7 @@ test('signed invalidation latches; same-event current replay is rejected afterwa
   const r=rig();await ready(r);await syncOk(r,publication(),1);
   let n=r.consumer.requestNonce();
   const inv=await r.consumer.sync(r.prod.noncurrent({nonce:n,event:2,at:T,expiresAt:T+5000}),{ownerInitiated:true});
-  a.equal(inv.status,'INVALIDATED_CLEARED');a.equal(r.f.journal().registry.entries.length,0);preserved(r.f);
+  a.equal(inv.status,'INVALIDATED_RETAINED');a.equal(r.f.journal().registry.entries.length,11);a.equal(r.f.calls.length,11);preserved(r.f);
   n=r.consumer.requestNonce();
   await reject(r,r.prod.current(publication(),{nonce:n,event:2}),'INVALIDATED_EVENT');
   n=r.consumer.requestNonce();
@@ -136,7 +136,7 @@ test('signed invalidation latches; same-event current replay is rejected afterwa
 test('refresh never renews the lease: re-sent same snapshot with later response keeps original expiry',async()=>{
   const r=rig();await ready(r);await syncOk(r,publication(),1);
   const exp=r.f.journal().expiresAt;a.equal(exp,T+10000);
-  r.setNow(T+9999);const rr=await r.consumer.refresh();a.equal(rr.status,'SYNCED');a.equal(r.f.journal().expiresAt,exp);
+  r.setNow(T+9999);const rr=await r.consumer.refresh();a.equal(rr.error,'FRESH_OWNER_SYNC_REQUIRED');await syncOk(r,publication(),1);a.equal(r.f.journal().expiresAt,exp);
   r.setNow(T+10000);a.equal(r.consumer.view().current,false);
   const e=await r.consumer.refresh();a.notEqual(e.status,'SYNCED');
 });
@@ -159,15 +159,15 @@ async function finalised(){
   await syncOk(r,publication(),1);                       // london/prior-day already final
   const fin=publication({time:T+2000,sequence:2,final:true});r.setNow(T+2000);
   await syncOk(r,fin,2);                                 // all eight session lines final
-  a.equal(Object.keys(r.f.journal().finals.levels).length,8);
+  a.equal(r.f.journal().finals.ids.length,8);
   return r;
 }
 test('T14: after restart, a freshly signed publication changing a frozen final is rejected',async()=>{
-  const r=restart(await finalised());
+  const r=restart(await finalised());await ready(r);
   const changed=publication({time:T+4000,sequence:3,final:true,step:0.25});r.setNow(T+4000);
   const n=r.consumer.requestNonce();
   const res=await r.consumer.sync(r.prod.current(changed,{nonce:n,event:3}),{ownerInitiated:true});
-  a.equal(res.status,'REJECTED_CLEARED');a.equal(res.rejection,'COMPLETED_LEVEL_CHANGED');
+  a.equal(res.status,'STOPPED');a.equal(res.rejection,'FINAL_CONSISTENCY_UNPROVEN');a.equal(r.f.calls.length,15);
   a.equal(res.current,false);preserved(r.f);
   // Unchanged finals in same scope still sync after restart (record preserved through clear).
   const same=publication({time:T+5000,sequence:4,final:true});r.setNow(T+5000);
@@ -181,9 +181,9 @@ test('T14: missing or corrupt persisted finals record fails closed when scope ha
     const q=restart(r);const next=publication({time:T+4000,sequence:3,final:true});q.setNow(T+4000);
     const n=q.consumer.requestNonce();
     const res=await q.consumer.sync(q.prod.current(next,{nonce:n,event:3}),{ownerInitiated:true});
-    a.equal(res.status,'REJECTED_CLEARED',code);a.equal(res.rejection,code);
+    a.equal(res.status,'STOPPED',code);a.equal(res.rejection,code);
   }
-  const r=await finalised();const j=r.f.journal();j.finals.levels={'bad id!':1};r.f.setJournal(j);
+  const r=await finalised();const j=r.f.journal();j.finals.ids=['bad id!'];r.f.setJournal(j);
   const q=restart(r);q.setNow(T+4000);const n=q.consumer.requestNonce();
   const res=await q.consumer.sync(q.prod.current(publication({time:T+4000,sequence:3,final:true}),{nonce:n,event:3}),{ownerInitiated:true});
   a.equal(res.status,'STOPPED');a.equal(res.error,'INVALID_FINALS_RECORD');

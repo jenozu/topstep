@@ -187,7 +187,7 @@ test('[T10] expired publication retained in memory: refresh/category toggle afte
   a.equal(r.consumer.view().current,false);
   // Re-submitting the same (now expired) envelope with a fresh nonce is rejected; no new create.
   const out=await sync(r,publication());a.notEqual(out.status,'SYNCED');
-  a.ok(r.f.calls.slice(calls).every(c=>c==='remove'),'post-expiry calls may only remove owned lines');idSet(r);
+  a.equal(r.f.calls.length,calls,'post-expiry must not mutate');idSet(r);
 });
 
 // ---- Disconnect ----
@@ -265,7 +265,7 @@ test('[A09][A07] restart resets event watermark but canonical journal order stil
   r.setNow(T+1000);await ok(r,publication({time:T+1000,sequence:2}),{event:6});
   r.restart();const calls=r.f.calls.length;
   const out=await sync(r,publication(),{event:1});a.notEqual(out.status,'SYNCED');a.equal(out.current,false);
-  a.ok(r.f.calls.slice(calls).every(c=>c==='remove'));idSet(r);
+  a.equal(r.f.calls.length,calls);idSet(r);
 });
 
 test('[T14] final completed level changed after restart must not be accepted as current',async()=>{
@@ -306,7 +306,7 @@ test('[A07] signed invalidation latches: a previously valid current response arr
   let n=r.consumer.requestNonce();const late=r.prod.current(publication(),{nonce:n,event:1});
   r.consumer.requestNonce();// owner moves on; the late response's nonce is now stale
   n=r.consumer.requestNonce();const inv=await r.consumer.sync(r.prod.noncurrent({nonce:n,event:2,at:T,expiresAt:T+5000}),{ownerInitiated:true});
-  a.equal(inv.current,false);idSet(r);a.equal(owned(r).length,0);
+  a.equal(inv.current,false);idSet(r);a.equal(owned(r).length,11);
   r.consumer.requestNonce();await refused(r,r.consumer.sync(late,{ownerInitiated:true}),'NONCE_MISMATCH');
   await refused(r,sync(r,publication(),{event:2}),'INVALIDATED_EVENT');
   await refused(r,sync(r,publication(),{event:1}),'EVENT_SEQ_REGRESSION');
@@ -331,8 +331,8 @@ test('[F10] two concurrent owner syncs: exactly one writer mutates; loser never 
 // ---- Explicit clear ----
 test('[P07][F16] explicit clear removes only owned lines; afterwards exact original user ID set remains',async()=>{
   const r=rig();await ready(r);await ok(r,publication());
-  const out=await r.controller.invalidate();a.equal(out.status,'INVALIDATED_CLEARED');
+  const out=await r.controller.clear({ownerInitiated:true});a.equal(out.status,'CLEARED');
   a.deepEqual([...r.f.m.keys()].sort(),[...r.f.user].sort());a.equal(r.f.journal().registry.entries.length,0);
   r.f.m.set('manual-c',null);r.f.user.push('manual-c');// user adds a drawing after clear
-  const again=await r.controller.invalidate();a.notEqual(again.status,'SYNCED');a.ok(r.f.m.has('manual-c'));preserved(r.f);
+  const again=await r.controller.clear({ownerInitiated:true});a.notEqual(again.status,'SYNCED');a.ok(r.f.m.has('manual-c'));preserved(r.f);
 });

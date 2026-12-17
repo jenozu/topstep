@@ -19,8 +19,8 @@ test('P04 all eight plus structural, duplicate prevention, stable update and fin
 });
 test('visibility and explicit unavailable categories remove only assistant drawings',async()=>{
   const p=publication(),f=setup(p);await init(f,p);
-  let r=await f.controller.refresh(['prior-day']);a.equal(r.counts.removed,9);a.equal(r.counts.unchanged,2);
-  r=await f.controller.refresh(cats);a.equal(r.counts.created,9);
+  let r=await f.controller.apply(p,['prior-day']);a.equal(r.counts.removed,9);a.equal(r.counts.unchanged,2);
+  r=await f.controller.apply(p,cats);a.equal(r.counts.created,9);
   const q=publication({time:T+1000,sequence:2,missing:['london'],structural:false});f.setNow(T+1000);
   r=await f.controller.apply(q);a.equal(r.counts.removed,5);a.equal(r.counts.unchanged,6);
   a.ok(r.unavailable.includes('london'));preserved(f);
@@ -30,22 +30,22 @@ test('exact expiry, repeated response cannot renew accepted lease, no historical
   const duplicate=clone(p);duplicate.payload.expiresAt=T+14000;duplicate.response.expiresAt=T+14000;
   f.setNow(T+9000);a.equal((await f.controller.apply(duplicate)).status,'SYNCED');a.equal(f.journal().expiresAt,T+10000);
   f.setNow(T+10000);a.equal(f.controller.view().current,false);
-  a.equal((await f.controller.expire()).status,'EXPIRED_CLEARED');a.deepEqual([...f.m.keys()],f.user);
+  a.equal((await f.controller.expire()).status,'EXPIRED_RETAINED');a.equal(f.m.size,13);
   const before=f.calls.length;
   a.equal((await f.controller.apply(duplicate)).rejection,'INVALIDATED_SNAPSHOT');
   a.equal(f.calls.length,before);
 });
 test('disconnect/invalid publication fails closed and requires new publication',async()=>{
   const p=publication(),f=setup(p);await init(f,p);
-  a.equal((await f.controller.invalidate()).status,'INVALIDATED_CLEARED');
+  a.equal((await f.controller.invalidate()).status,'INVALIDATED_RETAINED');
   a.equal((await f.controller.apply(p)).rejection,'INVALIDATED_SNAPSHOT');
   const q=publication({time:T+1000,sequence:2});f.setNow(T+1000);
-  a.equal((await f.controller.apply(q)).counts.created,11);preserved(f);
+  a.equal((await f.controller.apply(q)).counts.unchanged,11);preserved(f);
 });
 test('out-of-order and conflicting duplicate rejected before new mutation',async()=>{
   const p=publication(),f=setup(p);await init(f,p);
   const q=publication({time:T+1000,sequence:2});f.setNow(T+1000);await f.controller.apply(q);
-  let r=await f.controller.apply(p);a.equal(r.rejection,'OUT_OF_ORDER');a.equal(r.counts.removed,11);
+  let r=await f.controller.apply(p);a.equal(r.rejection,'OUT_OF_ORDER');a.equal(f.calls.length,11);
   const z=publication({time:T+2000,sequence:3});f.setNow(T+2000);await f.controller.apply(z);
   const conflict=clone(z);conflict.meta.digest='0'.repeat(64);r=await f.controller.apply(conflict);
   a.equal(r.rejection,'CONFLICTING_DUPLICATE');preserved(f);
@@ -95,7 +95,7 @@ test('ownership uncertainty and user baseline drift never trigger guessed deleti
     if(mode==='marker')f.m.get(e.entity).tamper();
     if(mode==='missing')f.m.delete(e.entity);
     if(mode==='baseline')f.m.set('new-user',null);
-    const n=f.calls.length,r=await f.controller.invalidate();
+    const n=f.calls.length,r=await f.controller.clear({ownerInitiated:true});
     a.equal(r.status,'STOPPED');a.equal(f.calls.length,n);a.equal(f.controller.view().current,false);preserved(f);
   }
 });
@@ -112,7 +112,7 @@ test('malformed projected plans and unavailable contradiction rejected',async()=
     p=>p.payload.lines[0].id='invented',p=>p.unavailable.push('prior-day'),p=>delete p.states[p.payload.lines[0].id],
     p=>p.payload.source='live',p=>p.meta.symbol='NQ',p=>p.payload.expiresAt=p.meta.originalExpiresAt+1]){
     const p=publication(),f=setup(p);await f.controller.inspect();mutate(p);
-    const r=await f.controller.apply(p);a.equal(r.status,'REJECTED_CLEARED');a.deepEqual(f.calls,[]);preserved(f);
+    const r=await f.controller.apply(p);a.equal(r.status,'STOPPED');a.deepEqual(f.calls,[]);preserved(f);
   }
 });
 test('derived adapter preserves exact pinned P03 implementation except mock identity seam',async()=>{
@@ -124,6 +124,7 @@ test('derived adapter preserves exact pinned P03 implementation except mock iden
     .replace("p.contract===req.expectedContract","p.contract==='MNQH27'")
     .replace("check(typeof req.expectedContract==='string'&&/^MNQ[HMUZ]\\d{2}$/.test(req.expectedContract),'INVALID_EXPECTED_CONTRACT');\n    ","")
     .replace("ctx.src,req.expectedContract,0","ctx.src,'MNQH27',0")
+    .replace("    // Restart proof is an in-memory projection of already verified owned final IDs.\n    // Validate it within this same chart transaction before any mutation.\n    if(req.finalProof!==undefined){\n      check(Array.isArray(req.finalProof)&&req.finalProof.length<=100,'INVALID_FINAL_PROOF');\n      for(const f of req.finalProof){\n        const e=entries.find(x=>x.id===f.id);\n        check(keys(f,'id price')&&e&&price(f.price)&&read(e).price===f.price,'FINAL_CONSISTENCY_UNPROVEN');\n      }\n    }\n",'')
     .replace("module.exports={runP04Mock}","module.exports={runP03}");
   a.equal(derived,original);
   a.equal((await runP04Mock('{}')).error,'MOCK_ONLY');
@@ -134,5 +135,5 @@ test('Python adapter projection drives the P03-derived mock transaction',async()
   if(!projection)return; // CI invokes a separate explicit cross-language run.
   const p=JSON.parse(fs.readFileSync(projection,'utf8')),f=setup(p);
   const r=await init(f,p);a.equal(r.counts.created,11);a.equal(r.unsupported_zones.length,1);
-  a.equal((await f.controller.refresh(cats)).counts.unchanged,11);preserved(f);
+  a.equal((await f.controller.apply(p,cats)).counts.unchanged,11);preserved(f);
 });

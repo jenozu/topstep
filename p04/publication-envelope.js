@@ -6,7 +6,7 @@
 'use strict';
 const {plan}=require('./mock-sync');
 
-const ENVELOPE_KEYS='schema_version purpose issuer key_id instance_id publication_event_seq request_nonce audience context_current reason meta response payload states unavailable unsupported_zones signature';
+const ENVELOPE_KEYS='schema_version purpose issuer key_id instance_id publication_event_seq request_nonce audience context_current reason readiness meta response payload states unavailable unsupported_zones signature';
 const NONCURRENT_KEYS='schema_version purpose issuer key_id instance_id publication_event_seq request_nonce audience context_current reason response signature';
 const IDENTITY=['symbol','namespace','data_source','metadata_verified','contract','contract_id','rollover_id','session_id','trading_date'];
 const REASONS=['current','invalidated','superseded','expired','warming_up','blocked','unavailable'];
@@ -67,6 +67,8 @@ function validateHeader(env,ctx){
  * effective deadline applied; throws a stable code on any failure. */
 function validateCurrent(env,ctx,identity,journal){
   const m=env.meta;
+  check(['context_ready_analysis_pending','full_analysis_ready'].includes(env.readiness),'CONTEXT_NOT_ELIGIBLE');
+  if(env.readiness==='context_ready_analysis_pending')check(m?.revision===0,'CONTEXT_REVISION_NOT_ELIGIBLE');
   check(m&&typeof m==='object','INVALID_META');
   for(const k of ['serverLeaseExpiresAt','providerExpiresAt','completedExpiresAt','originalExpiresAt','issuedAt'])check(integer(m[k]),'MISSING_'+k.toUpperCase());
   check(m.issuedAt<=ctx.now,'FUTURE_PUBLICATION');
@@ -88,37 +90,43 @@ function validateCurrent(env,ctx,identity,journal){
  * fresh nonce issued by this adapter. Wraps an existing P04 mock controller. */
 function createConsumer({controller,clock,verify,expectedProducer,expectedIdentity,randomNonce,readJournal}){
   check(controller&&typeof clock==='function'&&typeof verify==='function'&&expectedProducer&&typeof expectedIdentity==='function'&&typeof randomNonce==='function','CONSUMER_DEPENDENCIES_REQUIRED');
-  let watermark=null,pendingNonce=null;const used=new Set();
+  let watermark=null,pendingNonce=null,paired=true;const used=new Set();
   const stop=code=>({status:'STOPPED',error:code,current:false});
   return Object.freeze({
     /* Issue one single-use nonce for the next owner-initiated request. */
-    requestNonce(){const n=randomNonce();check(nonceOk(n)&&!used.has(n),'NONCE_GENERATION_FAILED');pendingNonce=n;return n;},
+    requestNonce(){check(paired,'PAIRING_REQUIRED');check(used.size<4096,'PAIRING_RENEWAL_REQUIRED');const n=randomNonce();check(nonceOk(n)&&!used.has(n),'NONCE_GENERATION_FAILED');pendingNonce=n;return n;},
     async sync(env,{ownerInitiated=false,categories}={}){
       if(ownerInitiated!==true)return stop('OWNER_ACTION_REQUIRED');
+      if(!paired)return stop('PAIRING_REQUIRED');
       const nonce=pendingNonce;pendingNonce=null;
-      if(!nonce)return stop('NONCE_REQUIRED');
+      if(!nonce){controller.markStale();return stop('NONCE_REQUIRED');}
       if(used.has(nonce))return stop('NONCE_REPLAY');
       used.add(nonce);
       let p;
       try{
         const now=clock();
-        const current=validateHeader(env,{now,expected:expectedProducer,nonce,verify,watermark});
-        if(!current){
-          // Signed noncurrent/invalidation: latch and clear only verified owned drawings.
-          watermark={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:true};
-          const r=await controller.invalidate();
-          return {...r,status:r.status==='STOPPED'?'STOPPED':'INVALIDATED_CLEARED',reason:env.reason,current:false};
-        }
         const journal=readJournal?await readJournal():null;
+        const durable=journal?.event;
+        const w=watermark??(durable?.instance_id===expectedProducer.instance_id?durable:null);
+        const current=validateHeader(env,{now,expected:expectedProducer,nonce,verify,watermark:w});
+        if(!current){
+          const next={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:true,snapshot_id:null};
+          const r=await controller.invalidate(next);
+          if(r.status!=='STOPPED')watermark=next;
+          return {...r,reason:env.reason,current:false};
+        }
         p=validateCurrent(env,{now},expectedIdentity(),journal);
-        if(watermark&&env.publication_event_seq===watermark.event_seq&&watermark.snapshot_id!==p.meta.snapshot_id)throw Error('EVENT_SEQ_REUSED');
-      }catch(e){return stop(/^[A-Z_]+$/.test(e?.message)?e.message:'VALIDATION_FAILURE');}
-      const r=await controller.apply(p,categories);
-      if(r.status==='SYNCED')watermark={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:false,snapshot_id:p.meta.snapshot_id};
+        if(w&&env.publication_event_seq===w.event_seq&&w.snapshot_id!==p.meta.snapshot_id)throw Error('EVENT_SEQ_REUSED');
+      }catch(e){controller.markStale();return stop(/^[A-Z_]+$/.test(e?.message)?e.message:'VALIDATION_FAILURE');}
+      const next={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:false,snapshot_id:p.meta.snapshot_id};
+      const r=await controller.apply(p,categories,{ownerInitiated:true,event:next,requireInspect:true});
+      if(r.status==='SYNCED')watermark=next;
       return r;
     },
-    /* Refresh re-applies the already accepted publication; it never renews the lease. */
-    refresh:categories=>controller.refresh(categories),
+    /* Cached data never authorizes a mutation. Re-pairing means a new consumer. */
+    refresh:()=>controller.refresh(),
+    disconnect:()=>{paired=false;pendingNonce=null;controller.markStale();return controller.invalidate();},
+    clear:opts=>controller.clear(opts),
     view:()=>({...controller.view(),watermark:watermark&&{...watermark}})
   });
 }
