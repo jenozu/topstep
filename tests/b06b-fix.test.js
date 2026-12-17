@@ -194,3 +194,66 @@ test('SR-02 a stale invalidation after a newer commit never moves the stored wat
   a.equal(out.current,false);a.equal((await inv()).error,'EVENT_SEQ_REGRESSION');
   a.equal(r.f.journal().event.event_seq,5);
 });
+
+/* Independent review follow-up: L1-L4. */
+for(const [name,seed] of [['nothing synced',false],['an earlier publication synced',true]]){
+  test('L1 a signed invalidation whose write failed can be redelivered and persisted: '+name,async()=>{
+    const r=rig();await inspect(r);if(seed)a.equal((await r.sync()).status,'SYNCED');
+    const real=r.f.store.write;r.f.store.write=async()=>{r.f.store.write=real;throw Error('interrupted');};
+    a.equal((await r.invalidate(3)).status,'STOPPED');
+    a.equal((await r.invalidate(3)).status,'INVALIDATED_RETAINED');
+    latched(r.f,3);
+    // Redelivery of an already stored invalidation is harmless, and it stays latched.
+    a.equal((await r.invalidate(3)).status,'INVALIDATED_RETAINED');latched(r.f,3);
+    a.equal((await r.sync(publication(),3)).error,'INVALIDATED_EVENT');
+    await olderStaysBlocked(r);
+  });
+}
+const otherConsumer=c=>createConsumer({controller:c,clock:()=>T,verify:()=>false,expectedProducer:producer().identity,
+  expectedIdentity:()=>publication().meta,randomNonce:nonceFactory()});
+for(const [name,fire] of [['invalidate()',c=>c.invalidate()],['consumer disconnect()',c=>otherConsumer(c).disconnect()]]){
+  for(const previouslyBlocked of [false,true]){
+    test('L2 '+name+' from a second controller during a chart write is retained'+(previouslyBlocked?' over an earlier block':''),async()=>{
+      const r=rig();await inspect(r);if(previouslyBlocked)await r.ctrl.invalidate();
+      const other=r.f.create(),revoked=duringCreate(r.f,()=>fire(other));
+      const out=await r.sync();
+      a.equal((await revoked()).status,'INVALIDATED_RETAINED');
+      a.equal(out.current,false);a.equal(r.f.journal().blocked,true);a.equal(r.ctrl.view().current,false);preserved(r.f);
+    });
+  }
+}
+test('L2 a second controller block stored before the chart is touched stops the writer',async()=>{
+  const r=rig();await inspect(r);const other=r.f.create();
+  const real=r.f.store.read;let reads=0;
+  r.f.store.read=async()=>{
+    if(++reads===2){r.f.store.read=real;a.equal((await other.invalidate()).status,'INVALIDATED_RETAINED');}
+    return real();
+  };
+  const out=await r.sync();
+  a.equal(out.current,false);a.equal(r.f.calls.length,0);a.equal(r.f.journal().blocked,true);a.equal(r.f.journal().pending,false);
+});
+for(const [name,revoke] of [
+  ['controller invalidate()',r=>r.ctrl.invalidate()],
+  ['controller markStale()',r=>r.ctrl.markStale()],
+  ['a second sync failing its signature',r=>{const env=r.envelope();env.signature='A'.repeat(88);return r.c.sync(env,{ownerInitiated:true});}],
+  ['a second sync without a nonce',r=>r.c.sync({}, {ownerInitiated:true})],
+]){
+  test('L3 '+name+' while the consumer reads the journal stops all mutation',async()=>{
+    const r=rig();await inspect(r);
+    const env=r.envelope(),release=r.holdJournal();
+    const pending=r.c.sync(env,{ownerInitiated:true});
+    await revoke(r);release();
+    const out=await pending;
+    a.equal(out.status,'STOPPED');a.equal(out.current,false);a.equal(r.f.calls.length,0);preserved(r.f);
+    // A fresh owner request afterwards is unaffected.
+    await inspect(r);a.equal((await r.sync()).status,'SYNCED');
+  });
+}
+test('L4 an already-expired view() observation is still a clock floor',async()=>{
+  const r=rig();await synced(r);const calls=r.f.calls.length;
+  r.setNow(T+20000);a.equal(r.ctrl.view().current,false);
+  r.setNow(T+1000);
+  const out=await r.sync();
+  a.equal(out.current,false);a.notEqual(out.status,'SYNCED');a.equal(r.ctrl.view().current,false);
+  a.equal(r.f.calls.length,calls);a.equal(r.f.journal().expiresAt,T+10000);
+});

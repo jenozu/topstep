@@ -99,10 +99,11 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
   const journalTask=fn=>{const out=journalQueue.then(fn);journalQueue=out.catch(()=>{});return out;};
   // Write for an operation begun at revocation count `since`. An invalidation that arrived
   // during it, or one already stored or held that covers this record, is carried forward.
-  // The stored event watermark is never moved backwards.
-  const persist=(j,since)=>journalTask(async()=>{
-    const stored=(await store.read())?.event;
-    let next=invalidatedAt>since?{...j,blocked:true}:j;
+  // The stored event watermark is never moved backwards. `wasBlocked` is what the operation
+  // last knew: a block that appeared since (another controller, signed or not) is kept.
+  const persist=(j,since,wasBlocked=true)=>journalTask(async()=>{
+    const current=await store.read(),stored=current?.event;
+    let next=invalidatedAt>since||(current?.blocked&&!wasBlocked)?{...j,blocked:true}:j;
     for(const e of [stored,invalidatedEvent]){
       if(!e||!validEvent(e)||!e.invalidated)continue;
       const own=next.event;
@@ -143,7 +144,7 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
     if(j.event!==undefined&&j.event!==null)check(validEvent(j.event),'INVALID_EVENT_WATERMARK');
     return j;
   }
-  function checkEvent(e,j){if(!e)return;check(validEvent(e),'INVALID_EVENT_WATERMARK');const w=j?.event;if(w&&w.instance_id===e.instance_id){check(e.event_seq>=w.event_seq,'EVENT_SEQ_REGRESSION');check(e.event_seq!==w.event_seq||(!w.invalidated&&(e.invalidated||e.snapshot_id===w.snapshot_id)),'INVALIDATED_EVENT');}}
+  function checkEvent(e,j){if(!e)return;check(validEvent(e),'INVALID_EVENT_WATERMARK');const w=j?.event;if(w&&w.instance_id===e.instance_id){check(e.event_seq>=w.event_seq,'EVENT_SEQ_REGRESSION');check(e.event_seq!==w.event_seq||e.invalidated||(!w.invalidated&&e.snapshot_id===w.snapshot_id),'INVALIDATED_EVENT');}}
   async function invoke(j,mode,contract,payload,categories,finalProof=[],guard){
     const wire=JSON.stringify({mode,expectedContract:contract,practiceConfirmed:true,registry:j?.registry??null,pending:j?.pending??false,payload,categories,finalProof});
     return runP04Mock(wire,mockWindow,monotonicClock,guard);
@@ -207,21 +208,21 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
     if(!guard())return revoked();
     const candidate={...j,last:p.meta,expiresAt:p.payload.expiresAt,pending:true,blocked:false,projectionDigest:projectionDigest(p),finals:finalsRec,event:event??j.event??null};
     // Persist watermark before invoking, but retain old chart contract until a verified result.
-    const held=await persist(candidate,since);
+    const held=await persist(candidate,since,j.blocked);
     // Nothing has touched the chart yet: put the prior record back and stop.
-    if(!guard()||held.blocked){await persist(j,since);return revoked();}
+    if(!guard()||held.blocked){await persist(j,since,held.blocked&&j.blocked);return revoked();}
     // A writer that stops after an invalidation records it again on the way out, so
     // one failed invalidation write does not leave the older watermark in storage.
-    const latch=async()=>{if(invalidatedAt>since)await persist(candidate,since);};
+    const latch=async()=>{if(invalidatedAt>since)await persist(candidate,since,false);};
     const r=await invoke(j,mode,p.meta.contract,p.payload,categories,finalProof,guard);
     if(r.status!=='SYNCED'){
-      if(r.status==='STOPPED'&&r.attempted===false)await persist(j,since);
+      if(r.status==='STOPPED'&&r.attempted===false)await persist(j,since,false);
       else await latch();
       return {status:'STOPPED',error:r.error,current:false};
     }
     const desired=p.payload.lines.filter(x=>categories.includes(x.category)).map(x=>x.id);
     const next=verifyResult(r,j.registry,desired,mode);
-    const written=await persist({...candidate,contract:p.meta.contract,registry:next,pending:false},since);
+    const written=await persist({...candidate,contract:p.meta.contract,registry:next,pending:false},since,false);
     memory={scope:finalsRec.scope,levels,digest:candidate.projectionDigest,snapshot:p.meta.snapshot_id};
     if(written.blocked||!guard()||monotonicClock()>=p.payload.expiresAt){stale();return {status:'STALE_RETAINED',current:false};}
     latest=p;status='MOCK_CURRENT';
@@ -253,6 +254,8 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
     restore:(raw,categories=cats,opts={})=>{const since=revocations;return opts.ownerInitiated===true?locked(()=>apply(raw,categories,'restore',since,opts.event,opts.requireInspect)):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false});},
     refresh:()=>{stale();return Promise.resolve({status:'STOPPED',error:'FRESH_OWNER_SYNC_REQUIRED',current:false});},
     markStale:()=>{revoke();},
+    // Lets a consumer see a revocation that arrives before it calls apply or restore.
+    revocations:()=>revocations,
     clear:({ownerInitiated=false}={})=>{const since=revocations;return ownerInitiated===true?locked(async()=>clear(await read(),'CLEARED',since)):Promise.resolve({status:'STOPPED',error:'OWNER_ACTION_REQUIRED',current:false});},
     // Invalidation never touches the chart, so it does not wait for (or lose to) the
     // single chart writer. It is recorded through the serialized journal queue.
@@ -270,8 +273,8 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
       stale();const j=await read();if(j)await persist({...j,blocked:true,finals:j.finals??null},since);
       return {status:'EXPIRED_RETAINED',current:false};
     });},
-    // An observed time becomes the floor, so a later rollback cannot read as current.
-    view:()=>{const t=clock();const current=status==='MOCK_CURRENT'&&!!latest&&integer(t)&&t>=clockHigh&&t<latest.payload.expiresAt&&identityMatches(latest.meta);if(current)clockHigh=t;else if(status==='MOCK_CURRENT')stale();return {status,current};}
+    // Every observed time, expired or not, becomes the floor against later rollback.
+    view:()=>{const t=clock();const current=status==='MOCK_CURRENT'&&!!latest&&integer(t)&&t>=clockHigh&&t<latest.payload.expiresAt&&identityMatches(latest.meta);if(integer(t)&&t>clockHigh)clockHigh=t;if(!current&&status==='MOCK_CURRENT')stale();return {status,current};}
   });
 }
 module.exports={controller,plan,cats};

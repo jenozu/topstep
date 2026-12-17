@@ -55,7 +55,8 @@ function validateHeader(env,ctx){
   if(w){
     check(w.instance_id===env.instance_id,'INSTANCE_MISMATCH');
     check(env.publication_event_seq>=w.event_seq,'EVENT_SEQ_REGRESSION');
-    check(!(w.invalidated&&env.publication_event_seq===w.event_seq),'INVALIDATED_EVENT');
+    // The same invalidation may be delivered again, e.g. after its write failed.
+    check(!(current&&w.invalidated&&env.publication_event_seq===w.event_seq),'INVALIDATED_EVENT');
   }
   check(keys(env.response,'at expiresAt')&&integer(env.response.at)&&integer(env.response.expiresAt)&&env.response.at<env.response.expiresAt,'INVALID_RESPONSE_METADATA');
   check(integer(ctx.now)&&env.response.at<=ctx.now,'FUTURE_RESPONSE');
@@ -105,6 +106,8 @@ function createConsumer({controller,clock,verify,expectedProducer,expectedIdenti
       if(used.has(nonce))return stop('NONCE_REPLAY');
       used.add(nonce);
       let p;
+      // Any revocation from here on, including another sync failing, voids this request.
+      const mark=controller.revocations();
       try{
         const now=clock();
         const journal=readJournal?await readJournal():null;
@@ -124,6 +127,7 @@ function createConsumer({controller,clock,verify,expectedProducer,expectedIdenti
         if(w&&env.publication_event_seq===w.event_seq&&w.snapshot_id!==p.meta.snapshot_id)throw Error('EVENT_SEQ_REUSED');
       }catch(e){controller.markStale();return stop(/^[A-Z_]+$/.test(e?.message)?e.message:'VALIDATION_FAILURE');}
       const next={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:false,snapshot_id:p.meta.snapshot_id};
+      if(controller.revocations()!==mark)return stop('AUTHORITY_CHANGED');
       const command=recovery===true?controller.restore:controller.apply;
       const r=await command(p,categories,{ownerInitiated:true,event:next,requireInspect:true});
       if(r.status==='SYNCED')raise(next);
