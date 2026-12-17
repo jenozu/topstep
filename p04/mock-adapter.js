@@ -1,6 +1,6 @@
 /* P04 MOCK ONLY: mechanically derived from pinned P03 adapter; no extension entry point. */
 'use strict';
-async function runP04Mock(wire, winArg, clock) {
+async function runP04Mock(wire, winArg, clock, guard) {
   if (!winArg || typeof clock !== 'function') return {status:'STOPPED',error:'MOCK_ONLY',attempted:false};
   const w=winArg, now=clock;
   let req, attempted=false, ctx, expected, visual=false;
@@ -132,7 +132,7 @@ async function runP04Mock(wire, winArg, clock) {
       }
     }
     const counts={created:0,updated:0,removed:0,unchanged:0};
-    const tick=()=>{exact();if(req.mode!=='clear')fresh(req.payload);};
+    const tick=()=>{exact();if(req.mode!=='clear'){check(guard===undefined||guard()===true,'AUTHORITY_CHANGED');fresh(req.payload);}};
     // Validate all inputs and verify all ownership before any mutation. Fail immediately
     // on any unexpected delta, leaving the extension's durable pending journal intact.
     for(const d of desired){

@@ -1,0 +1,18 @@
+# B06-B / B07 — Synthetic lifecycle and privacy checkpoint
+
+Base: PR5 `0d3cf80d230a04be712745437a007fd8d29a1327`, including PR4. Owner decision source: Trade Brain main, B06 Owner Design Decisions and Implementation Handoff, blob `b903a8aa128c7b52e0d7fc2708d8157ebd0cdb06`.
+
+## Implementation and boundaries
+
+- D01: explicit mock owner gesture and fresh single-use signed request for each consumer Sync or recovery. Inspect is required for the exact current identity. Cached refresh is denied; no scheduler. Raw controller apply/restore are privileged synthetic test commands, not a live UI.
+- D04: rejection, expiry, signed invalidation, disconnection and unknown state retain lines and mark status uncertain. Clear is a separate owner command, verified against the existing ownership registry, exact chart generation, original user IDs and markers; pending state blocks Clear. Partial failures stop, never auto-clean up.
+- D05: durable finals are scope plus canonical IDs, not raw prices. Final prices remain in memory while the controller lives. Restart proof conservatively requires equality of the existing whole-projection fingerprint, complete final ID set and read-only verification of known owned final prices within the transaction. A changed whole projection, missing/hidden final evidence, altered readback or unavailable proof blocks mutation. No individual price hashes. An initial pending transaction with empty prior registry can recover only through explicit restore after an exact-baseline reload and identical projection fingerprint. After explicit Clear or a reload that loses known final drawings, same-scope restart proof may be unavailable; no guessing or silent reset. Recognized legacy price map is scrubbed when read, preserving registry and watermark. Malformed/unknown journal shapes fail closed; unknown storage needs explicit recovery, not deletion.
+- D06: signed synthetic context readiness is distinct from strategy actionability. Context-only rev0 is supported, full-ready synthetic envelope is also supported. Session pairs are checked for completeness, labels, lifecycle and non-inversion; structural provenance/coverage remains the upstream canonical projector responsibility. The proposed full-ready wire name is not a verified B06-A contract. Reports never authorize drawing.
+- Pairing keys/nonce state remain in memory. Disconnect revokes the consumer; a new mock consumer is needed for re-pair. Nonsecret event watermark persists with the journal. Existing original expiry and canonical ordering checks remain; local identity/authority and monotonic clock checked before further mutations. No claim of atomic cross-process currentness or actual trust/pairing protocol.
+- No live transport, chart, extension permission or manifest edits. No release or merge. Local unpublished changes cannot be inspected through this remote connector; branch created from the pinned remote commit only.
+
+## Evidence
+
+PR5 hosted run 50004515332/job 154138577877 passed the synthetic workflow, including the old restart guard, but was not compliant with D04/D05. The first correction commit 36a1a3b0e03944b8fc3deefa81a45677f13b5dc9 push run 50138103627 failed; logs returned 404 and step list was empty, so root cause is unknown. Exact-head hosted and actual Node/browser evidence must be checked before acceptance. No safety acceptance checkbox is changed.
+
+Regression coverage: retained stale state, ownerless actions, explicit Clear, legacy migration, metadata serialization, final readback, missing/corrupt proof, pending recovery, event replay, context-only pair validation, local disconnect during mutation. Existing signed envelope and ownership suites remain; old automatic removal assertions are replaced with zero-call assertions.

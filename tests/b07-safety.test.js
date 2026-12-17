@@ -257,7 +257,8 @@ test('[F08][F09] reload after crash: signed sync requires explicit restore; rest
   r.f.reload();r.restart();n=r.f.calls.length;
   out=await sync(r,publication());a.equal(out.status,'STOPPED');a.equal(r.f.calls.length,n);
   r.setNow(T+1000);const fresh=publication({time:T+1000,sequence:2});
-  out=await r.controller.restore(fresh);a.equal(out.status,'SYNCED');a.equal(out.counts.created,11);a.equal(r.f.journal().pending,false);idSet(r);
+  a.equal((await r.controller.inspect()).status,'RESTORE_REQUIRED');
+  const nonce=r.consumer.requestNonce();out=await r.consumer.sync(r.prod.current(fresh,{nonce,event:2}),{ownerInitiated:true,recovery:true});a.equal(out.status,'SYNCED');a.equal(out.counts.created,11);a.equal(r.f.journal().pending,false);idSet(r);
 });
 
 test('[A09][A07] restart resets event watermark but canonical journal order still rejects older publications',async()=>{

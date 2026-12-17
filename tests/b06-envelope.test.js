@@ -163,11 +163,11 @@ async function finalised(){
   return r;
 }
 test('T14: after restart, a freshly signed publication changing a frozen final is rejected',async()=>{
-  const r=restart(await finalised());await ready(r);
+  const r=restart(await finalised());a.equal((await r.controller.inspect()).status,'READY');const before=r.f.calls.length;
   const changed=publication({time:T+4000,sequence:3,final:true,step:0.25});r.setNow(T+4000);
   const n=r.consumer.requestNonce();
   const res=await r.consumer.sync(r.prod.current(changed,{nonce:n,event:3}),{ownerInitiated:true});
-  a.equal(res.status,'STOPPED');a.equal(res.rejection,'FINAL_CONSISTENCY_UNPROVEN');a.equal(r.f.calls.length,15);
+  a.equal(res.status,'STOPPED');a.equal(res.rejection,'FINAL_CONSISTENCY_UNPROVEN');a.equal(r.f.calls.length,before);
   a.equal(res.current,false);preserved(r.f);
   // Unchanged finals in same scope still sync after restart (record preserved through clear).
   const same=publication({time:T+5000,sequence:4,final:true});r.setNow(T+5000);

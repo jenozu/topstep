@@ -95,7 +95,7 @@ function createConsumer({controller,clock,verify,expectedProducer,expectedIdenti
   return Object.freeze({
     /* Issue one single-use nonce for the next owner-initiated request. */
     requestNonce(){check(paired,'PAIRING_REQUIRED');check(used.size<4096,'PAIRING_RENEWAL_REQUIRED');const n=randomNonce();check(nonceOk(n)&&!used.has(n),'NONCE_GENERATION_FAILED');pendingNonce=n;return n;},
-    async sync(env,{ownerInitiated=false,categories}={}){
+    async sync(env,{ownerInitiated=false,categories,recovery=false}={}){
       if(ownerInitiated!==true)return stop('OWNER_ACTION_REQUIRED');
       if(!paired)return stop('PAIRING_REQUIRED');
       const nonce=pendingNonce;pendingNonce=null;
@@ -119,7 +119,8 @@ function createConsumer({controller,clock,verify,expectedProducer,expectedIdenti
         if(w&&env.publication_event_seq===w.event_seq&&w.snapshot_id!==p.meta.snapshot_id)throw Error('EVENT_SEQ_REUSED');
       }catch(e){controller.markStale();return stop(/^[A-Z_]+$/.test(e?.message)?e.message:'VALIDATION_FAILURE');}
       const next={instance_id:env.instance_id,event_seq:env.publication_event_seq,invalidated:false,snapshot_id:p.meta.snapshot_id};
-      const r=await controller.apply(p,categories,{ownerInitiated:true,event:next,requireInspect:true});
+      const command=recovery===true?controller.restore:controller.apply;
+      const r=await command(p,categories,{ownerInitiated:true,event:next,requireInspect:true});
       if(r.status==='SYNCED')watermark=next;
       return r;
     },

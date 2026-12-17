@@ -24,3 +24,7 @@ meta (P04): `snapshot_id session_id contract_id contract symbol namespace data_s
 
 ## Limitations
 Synthetic `payload.source` only; signature scheme, canonical encoding and key pinning are proposals pending owner/security review (Trade Brain PR6 §5–6), not a live trust decision. No cross-language golden vectors yet. Pre-existing failure: `tests/p04-sync.test.js` "derived adapter preserves exact pinned P03 implementation" fails on Windows CRLF checkout, identical on base SHA.
+
+
+## Superseding owner decisions (2026-12-17)
+The D01/D04/D05/D06 correction in [B06-B handoff](B06B_LIFECYCLE_HANDOFF.md) supersedes the cached refresh, automatic removal and persisted raw final prices described above. Historical documentation retained for provenance; do not use the old lifecycle as an implementation contract.
