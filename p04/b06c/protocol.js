@@ -113,7 +113,7 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       return {status:'PAIRED',current:false};
     }),
     disconnect:()=>{
-      epoch++;pair=null;phase='stopped';error='PAIRING_LOST';
+      epoch++;pair=null;scope=null;phase='stopped';error='PAIRING_LOST';
       try{Promise.resolve(lifecycle.disconnect?.()).catch(()=>{});}catch(_){/* already disconnected */}
       return {status:'DISCONNECTED',current:false};
     },
@@ -183,9 +183,11 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
     }),
     clear:()=>guarded(async()=>{
       phase='checking';need(!unsettled,'LIFECYCLE_UNSETTLED');need(scope,'INSPECT_REQUIRED');
-      const bound=copy(scope);await checkScope(bound);
+      const token=epoch,bound=copy(scope);await checkScope(bound);
+      need(epoch===token,'PAIRING_LOST');
       // Clear uses separate ownership verification, never a publication or stale permit.
       const r=await bounded(()=>lifecycle.clear({scope:bound}),()=>lifecycle.abort?.());
+      need(epoch===token,'PAIRING_LOST');
       need(r?.status==='CLEARED'&&r.ownershipVerified===true,'CLEAR_NOT_VERIFIED');
       last=null;phase='cleared';return {status:'CLEARED',current:false};
     }),
@@ -200,7 +202,7 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
         snapshot:last?{id:last.snapshotId,sequence:last.sequence,revision:last.revision,event:last.event,expiresAt:last.deadline,
           levels:copy(last.levels),unavailable:[...last.unavailable],unsupportedCount:last.unsupportedCount,
           partialContext:last.revision===0&&last.levels.some(l=>sessionCats.includes(l.category))&&last.unavailable.length>0}:null,
-        canSync:!!pair&&!!scope&&!busy,canClear:!!scope&&!busy};
+        canSync:!!pair&&!!scope&&!busy&&!unsettled,canClear:!!scope&&!busy&&!unsettled};
     }
   });
 }
