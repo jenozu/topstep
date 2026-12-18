@@ -1,0 +1,718 @@
+# Corrected focused rerun — T09 and incorporated B06
+# Generated from observed local sandbox outputs; no secrets or provider data.
+
+## A01/A02/A13/A15/T09 JavaScript bindings
+
+$ node -
+{"group":"A01","variant":"A01.historical_signing_request","status":"STOPPED","error":"UNKNOWN_SCHEMA_OR_PURPOSE","callsDelta":0,"ownedMutation":false}
+{"group":"A01","variant":"A01.relabel_historical_as_current","status":"STOPPED","error":"EXPIRED_RESPONSE","callsDelta":0,"ownedMutation":false}
+{"group":"A01","variant":"A01.retimestamp_historical_as_current","status":"STOPPED","error":"SERVER_LEASE_EXPIRED","callsDelta":0,"ownedMutation":false}
+{"group":"A02","variant":"A02.historical_signed_replay","status":"STOPPED","error":"EXPIRED_RESPONSE","callsDelta":0,"ownedMutation":false}
+{"group":"A02","variant":"A02.reconstructed_envelope_replay","status":"STOPPED","error":"INVALID_ENVELOPE_FIELDS","callsDelta":0,"ownedMutation":false}
+{"group":"A02","variant":"A02.manual_envelope_replay","status":"STOPPED","error":"SIGNATURE_INVALID","callsDelta":0,"ownedMutation":false}
+{"group":"A13","variant":"A13.original_lease_extension","status":"STOPPED","error":"PAYLOAD_EXPIRY_NOT_ORIGINAL","callsDelta":0,"ownedMutation":false}
+{"group":"A13","variant":"A13.provider_bound_extension","status":"STOPPED","error":"ORIGINAL_EXPIRY_MISMATCH","callsDelta":0,"ownedMutation":false}
+{"group":"A13","variant":"A13.completed_bound_extension","status":"STOPPED","error":"ORIGINAL_EXPIRY_MISMATCH","callsDelta":0,"ownedMutation":false}
+{"group":"A13","variant":"A13.response_after_prior_expiry","status":"STOPPED","error":"PROVIDER_EXPIRED","callsDelta":0,"ownedMutation":false}
+{"group":"A15","variant":"A15.other_publication","status":"STOPPED","error":"SIGNATURE_INVALID","callsDelta":0,"ownedMutation":false}
+{"group":"A15","variant":"A15.other_session","status":"STOPPED","error":"EXACT_IDENTITY_MISMATCH","callsDelta":0,"ownedMutation":false}
+{"group":"A15","variant":"A15.other_contract","status":"STOPPED","error":"EXACT_IDENTITY_MISMATCH","callsDelta":0,"ownedMutation":false}
+{"group":"A15","variant":"A15.other_chart_scope","status":"STOPPED","error":"AUDIENCE_MISMATCH","callsDelta":0,"ownedMutation":false}
+{"group":"A15","variant":"A15.other_request","status":"STOPPED","error":"NONCE_MISMATCH","callsDelta":0,"ownedMutation":false}
+{"group":"T09","variant":"T09.missing_sidecar","status":"STOPPED","error":"CONTEXT_NOT_ELIGIBLE","callsDelta":0,"ownedMutation":false}
+{"group":"T09","variant":"T09.mismatched_sidecar","status":"STOPPED","error":"CONTEXT_NOT_ELIGIBLE","callsDelta":0,"ownedMutation":false}
+{"group":"T09","variant":"T09.unverified_coverage","status":"STOPPED","error":"READINESS_INCONSISTENT","callsDelta":0,"ownedMutation":false}
+{"group":"T09","variant":"T09.historical_analysis_visible","status":"STOPPED","error":"UNKNOWN_SCHEMA_OR_PURPOSE","callsDelta":0,"ownedMutation":false}
+{"marker":"B07_A_BINDINGS","observed":19,"boundary_gaps":0}
+
+## Python runtime adapter
+
+$ env B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969a /home/ubuntu/work/trade-assignment/b07-venv/bin/python tests/b07/integrated/b07-a-runtime-bindings.py
+test_a01_historical_and_relabelled_current_are_rejected (__main__.B07ARuntimeBindings.test_a01_historical_and_relabelled_current_are_rejected) ... ok
+test_a02_reconstructed_or_retimestamped_context_cannot_authorize (__main__.B07ARuntimeBindings.test_a02_reconstructed_or_retimestamped_context_cannot_authorize) ... ok
+test_t09_sidecar_missing_or_inconsistent_coverage_is_rejected (__main__.B07ARuntimeBindings.test_t09_sidecar_missing_or_inconsistent_coverage_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.810s
+
+OK
+
+## B06 focused lifecycle/interface regression
+
+$ node --test tests/b06b-lifecycle.test.js tests/b06b-fix.test.js tests/b06-integration.test.js tests/b06c-interface.test.js
+TAP version 13
+# Subtest: wired manual Sync creates only the owned context lines, one authenticated recheck per mutation, then explicit Clear
+ok 1 - wired manual Sync creates only the owned context lines, one authenticated recheck per mutation, then explicit Clear
+  ---
+  duration_ms: 73.641805
+  type: 'test'
+  ...
+# Subtest: M3/M4 per-response expiry is a permit bound only: unchanged publication re-syncs after it, original expiry persisted
+ok 2 - M3/M4 per-response expiry is a permit bound only: unchanged publication re-syncs after it, original expiry persisted
+  ---
+  duration_ms: 34.987506
+  type: 'test'
+  ...
+# Subtest: M4 a permit older than its response bound stops the mutation
+ok 3 - M4 a permit older than its response bound stops the mutation
+  ---
+  duration_ms: 13.064468
+  type: 'test'
+  ...
+# Subtest: M5 a superseded reply never poisons the live event watermark (manual Sync)
+ok 4 - M5 a superseded reply never poisons the live event watermark (manual Sync)
+  ---
+  duration_ms: 29.070104
+  type: 'test'
+  ...
+# Subtest: M5 a superseded reply never poisons the live event watermark (B06-B consumer)
+ok 5 - M5 a superseded reply never poisons the live event watermark (B06-B consumer)
+  ---
+  duration_ms: 8.170418
+  type: 'test'
+  ...
+# Subtest: M6 a same-cutoff revision keeps the original issue time and carries its own publishedAt
+ok 6 - M6 a same-cutoff revision keeps the original issue time and carries its own publishedAt
+  ---
+  duration_ms: 12.263243
+  type: 'test'
+  ...
+# Subtest: M6 a revision that changes the original issue time is rejected with zero calls
+ok 7 - M6 a revision that changes the original issue time is rejected with zero calls
+  ---
+  duration_ms: 21.528505
+  type: 'test'
+  ...
+# Subtest: M6 a revision that changes the original server lease is rejected with zero calls
+ok 8 - M6 a revision that changes the original server lease is rejected with zero calls
+  ---
+  duration_ms: 7.144243
+  type: 'test'
+  ...
+# Subtest: M6 a revision that changes the original provider bound is rejected with zero calls
+ok 9 - M6 a revision that changes the original provider bound is rejected with zero calls
+  ---
+  duration_ms: 8.210739
+  type: 'test'
+  ...
+# Subtest: M6 a revision that changes the original completed bound is rejected with zero calls
+ok 10 - M6 a revision that changes the original completed bound is rejected with zero calls
+  ---
+  duration_ms: 8.038571
+  type: 'test'
+  ...
+# Subtest: contract v2: version 1, missing publishedAt and a non-original payload expiry are rejected
+ok 11 - contract v2: version 1, missing publishedAt and a non-original payload expiry are rejected
+  ---
+  duration_ms: 4.667688
+  type: 'test'
+  ...
+# Subtest: M7/M9 shared Python golden vectors: provenance, request auth, envelopes and error form
+ok 12 - M7/M9 shared Python golden vectors: provenance, request auth, envelopes and error form
+  ---
+  duration_ms: 8.973277
+  type: 'test'
+  ...
+# Subtest: M9 a producer error body is never authority and leaves the watermark alone
+ok 13 - M9 a producer error body is never authority and leaves the watermark alone
+  ---
+  duration_ms: 17.590298
+  type: 'test'
+  ...
+# Subtest: view() is not fresh once the watermark is invalidated at or above the last synced event
+ok 14 - view() is not fresh once the watermark is invalidated at or above the last synced event
+  ---
+  duration_ms: 36.350501
+  type: 'test'
+  ...
+# Subtest: per-mutation guard: chart symbol changes during the third recheck, so only two lines are created
+ok 15 - per-mutation guard: chart symbol changes during the third recheck, so only two lines are created
+  ---
+  duration_ms: 8.614527
+  type: 'test'
+  ...
+# Subtest: per-mutation guard: chart identity changes during the third recheck, so only two lines are created
+ok 16 - per-mutation guard: chart identity changes during the third recheck, so only two lines are created
+  ---
+  duration_ms: 12.401334
+  type: 'test'
+  ...
+# Subtest: per-mutation guard: user drawing set changes during the third recheck, so only two lines are created
+ok 17 - per-mutation guard: user drawing set changes during the third recheck, so only two lines are created
+  ---
+  duration_ms: 8.451098
+  type: 'test'
+  ...
+# Subtest: per-mutation guard: inspected generation changes during the third recheck, so only two lines are created
+ok 18 - per-mutation guard: inspected generation changes during the third recheck, so only two lines are created
+  ---
+  duration_ms: 7.088465
+  type: 'test'
+  ...
+# Subtest: per-mutation guard: a change before the first mutation leaves the journal as it was
+ok 19 - per-mutation guard: a change before the first mutation leaves the journal as it was
+  ---
+  duration_ms: 7.306407
+  type: 'test'
+  ...
+# Subtest: updates and removals are each rechecked
+ok 20 - updates and removals are each rechecked
+  ---
+  duration_ms: 24.165609
+  type: 'test'
+  ...
+# Subtest: per-mutation guard: an owned line edited during its recheck is not touched
+ok 21 - per-mutation guard: an owned line edited during its recheck is not touched
+  ---
+  duration_ms: 20.474038
+  type: 'test'
+  ...
+# Subtest: a chart change after the port finished is never reported as SYNCED or fresh
+ok 22 - a chart change after the port finished is never reported as SYNCED or fresh
+  ---
+  duration_ms: 3.616166
+  type: 'test'
+  ...
+# Subtest: re-pair A -> B -> A keeps the watermark of A
+ok 23 - re-pair A -> B -> A keeps the watermark of A
+  ---
+  duration_ms: 20.918532
+  type: 'test'
+  ...
+# Subtest: a hung lifecycle.apply times out, blocks further actions until it settles, then needs a new Inspect
+ok 24 - a hung lifecycle.apply times out, blocks further actions until it settles, then needs a new Inspect
+  ---
+  duration_ms: 20.32921
+  type: 'test'
+  ...
+# Subtest: a timeout during a hung recheck mid-apply stops all later mutations
+ok 25 - a timeout during a hung recheck mid-apply stops all later mutations
+  ---
+  duration_ms: 6.139425
+  type: 'test'
+  ...
+# Subtest: L6 a new consumer after disconnect needs a new Inspect before any mutation
+ok 26 - L6 a new consumer after disconnect needs a new Inspect before any mutation
+  ---
+  duration_ms: 6.808696
+  type: 'test'
+  ...
+# Subtest: L6 an Inspect still running at disconnect binds nothing
+ok 27 - L6 an Inspect still running at disconnect binds nothing
+  ---
+  duration_ms: 2.921926
+  type: 'test'
+  ...
+# Subtest: F1 signed readiness must agree with the content it labels
+ok 28 - F1 signed readiness must agree with the content it labels
+  ---
+  duration_ms: 5.335311
+  type: 'test'
+  ...
+# Subtest: F2 a later cutoff with the same provider receipt and completed candle cannot mint a lease
+ok 29 - F2 a later cutoff with the same provider receipt and completed candle cannot mint a lease
+  ---
+  duration_ms: 8.117799
+  type: 'test'
+  ...
+# Subtest: F2 an unchanged observation cannot be given a later deadline
+ok 30 - F2 an unchanged observation cannot be given a later deadline
+  ---
+  duration_ms: 12.073763
+  type: 'test'
+  ...
+# Subtest: F2 control: a new completed candle with its provider deadline unchanged is accepted
+ok 31 - F2 control: a new completed candle with its provider deadline unchanged is accepted
+  ---
+  duration_ms: 9.069859
+  type: 'test'
+  ...
+# Subtest: R5 a pairing transcript signed by another key, or altered after signing, is refused
+ok 32 - R5 a pairing transcript signed by another key, or altered after signing, is refused
+  ---
+  duration_ms: 2.868577
+  type: 'test'
+  ...
+# Subtest: R11 the freshness label also follows the lifecycle, not only the watermark
+ok 33 - R11 the freshness label also follows the lifecycle, not only the watermark
+  ---
+  duration_ms: 16.160359
+  type: 'test'
+  ...
+# Subtest: S1 authority revoked in permit continuation cannot reach first mutation
+ok 34 - S1 authority revoked in permit continuation cannot reach first mutation
+  ---
+  duration_ms: 5.10172
+  type: 'test'
+  ...
+# Subtest: S1 expiry in permit continuation cannot reach first mutation
+ok 35 - S1 expiry in permit continuation cannot reach first mutation
+  ---
+  duration_ms: 4.790567
+  type: 'test'
+  ...
+# Subtest: disconnect revokes Sync but permits independently verified explicit Clear
+ok 36 - disconnect revokes Sync but permits independently verified explicit Clear
+  ---
+  duration_ms: 17.00494
+  type: 'test'
+  ...
+# Subtest: wired Clear disconnect during first actual mock removal preserves protected IDs and stops later removals
+ok 37 - wired Clear disconnect during first actual mock removal preserves protected IDs and stops later removals
+  ---
+  duration_ms: 17.641039
+  type: 'test'
+  ...
+# Subtest: SR-01 disconnect while consumer sync awaits the journal stops all mutation
+ok 38 - SR-01 disconnect while consumer sync awaits the journal stops all mutation
+  ---
+  duration_ms: 25.974057
+  type: 'test'
+  ...
+# Subtest: SR-01 disconnect while the controller reads the journal stops all mutation
+ok 39 - SR-01 disconnect while the controller reads the journal stops all mutation
+  ---
+  duration_ms: 8.241532
+  type: 'test'
+  ...
+# Subtest: SR-01 local invalidation while the controller reads the journal stops all mutation
+ok 40 - SR-01 local invalidation while the controller reads the journal stops all mutation
+  ---
+  duration_ms: 4.938529
+  type: 'test'
+  ...
+# Subtest: SR-01 markStale while the controller reads the journal stops all mutation
+ok 41 - SR-01 markStale while the controller reads the journal stops all mutation
+  ---
+  duration_ms: 4.012799
+  type: 'test'
+  ...
+# Subtest: SR-01 disconnect during the final journal write never yields a current result
+ok 42 - SR-01 disconnect during the final journal write never yields a current result
+  ---
+  duration_ms: 29.839379
+  type: 'test'
+  ...
+# Subtest: SR-02 signed invalidation during a chart write is durable and blocks the older publication after reload and restart
+ok 43 - SR-02 signed invalidation during a chart write is durable and blocks the older publication after reload and restart
+  ---
+  duration_ms: 13.795885
+  type: 'test'
+  ...
+# Subtest: SR-02 signed invalidation during the candidate journal write is not overwritten
+ok 44 - SR-02 signed invalidation during the candidate journal write is not overwritten
+  ---
+  duration_ms: 13.416926
+  type: 'test'
+  ...
+# Subtest: SR-02 signed invalidation during the final journal write is not overwritten
+ok 45 - SR-02 signed invalidation during the final journal write is not overwritten
+  ---
+  duration_ms: 16.02893
+  type: 'test'
+  ...
+# Subtest: SR-02 invalidation from a second controller while the writer holds the lock survives the writer
+ok 46 - SR-02 invalidation from a second controller while the writer holds the lock survives the writer
+  ---
+  duration_ms: 13.83042
+  type: 'test'
+  ...
+# Subtest: SR-02 a failed invalidation write is reported and recorded again by the stopping writer
+ok 47 - SR-02 a failed invalidation write is reported and recorded again by the stopping writer
+  ---
+  duration_ms: 10.226464
+  type: 'test'
+  ...
+# Subtest: SR-02 a failed idle invalidation write still refuses the older publication in this session
+ok 48 - SR-02 a failed idle invalidation write still refuses the older publication in this session
+  ---
+  duration_ms: 8.402992
+  type: 'test'
+  ...
+# Subtest: SR-02 signed invalidation during the first Inspect is written with the initial journal
+ok 49 - SR-02 signed invalidation during the first Inspect is written with the initial journal
+  ---
+  duration_ms: 6.309064
+  type: 'test'
+  ...
+# Subtest: SR-02 signed invalidation during explicit Clear is retained
+ok 50 - SR-02 signed invalidation during explicit Clear is retained
+  ---
+  duration_ms: 21.553556
+  type: 'test'
+  ...
+# Subtest: SR-02 a newer publication after the invalidation is still accepted
+ok 51 - SR-02 a newer publication after the invalidation is still accepted
+  ---
+  duration_ms: 22.115965
+  type: 'test'
+  ...
+# Subtest: SR-04 identity change while Inspect is awaiting does not bind the new identity
+ok 52 - SR-04 identity change while Inspect is awaiting does not bind the new identity
+  ---
+  duration_ms: 8.152507
+  type: 'test'
+  ...
+# Subtest: SR-04 view() is no longer current after an observed clock rollback
+ok 53 - SR-04 view() is no longer current after an observed clock rollback
+  ---
+  duration_ms: 4.550494
+  type: 'test'
+  ...
+# Subtest: SR-04 view() and expire() are not current after any identity component changes
+ok 54 - SR-04 view() and expire() are not current after any identity component changes
+  ---
+  duration_ms: 92.645378
+  type: 'test'
+  ...
+# Subtest: SR-02 an invalidation stored by another controller before the chart is touched stops the writer
+ok 55 - SR-02 an invalidation stored by another controller before the chart is touched stops the writer
+  ---
+  duration_ms: 3.27879
+  type: 'test'
+  ...
+# Subtest: SR-02 a stale invalidation after a newer commit never moves the stored watermark backwards
+ok 56 - SR-02 a stale invalidation after a newer commit never moves the stored watermark backwards
+  ---
+  duration_ms: 9.436281
+  type: 'test'
+  ...
+# Subtest: L1 a signed invalidation whose write failed can be redelivered and persisted: nothing synced
+ok 57 - L1 a signed invalidation whose write failed can be redelivered and persisted: nothing synced
+  ---
+  duration_ms: 5.988746
+  type: 'test'
+  ...
+# Subtest: L1 a signed invalidation whose write failed can be redelivered and persisted: an earlier publication synced
+ok 58 - L1 a signed invalidation whose write failed can be redelivered and persisted: an earlier publication synced
+  ---
+  duration_ms: 10.53097
+  type: 'test'
+  ...
+# Subtest: L2 invalidate() from a second controller during a chart write is retained
+ok 59 - L2 invalidate() from a second controller during a chart write is retained
+  ---
+  duration_ms: 8.083584
+  type: 'test'
+  ...
+# Subtest: L2 invalidate() from a second controller during a chart write is retained over an earlier block
+ok 60 - L2 invalidate() from a second controller during a chart write is retained over an earlier block
+  ---
+  duration_ms: 4.967813
+  type: 'test'
+  ...
+# Subtest: L2 consumer disconnect() from a second controller during a chart write is retained
+ok 61 - L2 consumer disconnect() from a second controller during a chart write is retained
+  ---
+  duration_ms: 12.546589
+  type: 'test'
+  ...
+# Subtest: L2 consumer disconnect() from a second controller during a chart write is retained over an earlier block
+ok 62 - L2 consumer disconnect() from a second controller during a chart write is retained over an earlier block
+  ---
+  duration_ms: 7.336004
+  type: 'test'
+  ...
+# Subtest: L2 a second controller block stored before the chart is touched stops the writer
+ok 63 - L2 a second controller block stored before the chart is touched stops the writer
+  ---
+  duration_ms: 2.873418
+  type: 'test'
+  ...
+# Subtest: L3 controller invalidate() while the consumer reads the journal stops all mutation
+ok 64 - L3 controller invalidate() while the consumer reads the journal stops all mutation
+  ---
+  duration_ms: 5.14867
+  type: 'test'
+  ...
+# Subtest: L3 controller markStale() while the consumer reads the journal stops all mutation
+ok 65 - L3 controller markStale() while the consumer reads the journal stops all mutation
+  ---
+  duration_ms: 6.649936
+  type: 'test'
+  ...
+# Subtest: L3 a second sync failing its signature while the consumer reads the journal stops all mutation
+ok 66 - L3 a second sync failing its signature while the consumer reads the journal stops all mutation
+  ---
+  duration_ms: 6.858172
+  type: 'test'
+  ...
+# Subtest: L3 a second sync without a nonce while the consumer reads the journal stops all mutation
+ok 67 - L3 a second sync without a nonce while the consumer reads the journal stops all mutation
+  ---
+  duration_ms: 8.401055
+  type: 'test'
+  ...
+# Subtest: L4 an already-expired view() observation is still a clock floor
+ok 68 - L4 an already-expired view() observation is still a clock floor
+  ---
+  duration_ms: 5.069482
+  type: 'test'
+  ...
+# Subtest: L5 a held old-instance invalidation does not replace a newer watermark on disconnect
+ok 69 - L5 a held old-instance invalidation does not replace a newer watermark on disconnect
+  ---
+  duration_ms: 17.625097
+  type: 'test'
+  ...
+# Subtest: L5 a held old-instance invalidation does not replace a newer watermark on local invalidate
+ok 70 - L5 a held old-instance invalidation does not replace a newer watermark on local invalidate
+  ---
+  duration_ms: 13.407497
+  type: 'test'
+  ...
+# Subtest: L5 an old-instance invalidation arriving during a newer write keeps the newer watermark, blocked
+ok 71 - L5 an old-instance invalidation arriving during a newer write keeps the newer watermark, blocked
+  ---
+  duration_ms: 14.179883
+  type: 'test'
+  ...
+# Subtest: L5 control: a new-instance invalidation survives the writer restoring an older record
+ok 72 - L5 control: a new-instance invalidation survives the writer restoring an older record
+  ---
+  duration_ms: 6.838472
+  type: 'test'
+  ...
+# Subtest: D01/D04 no cached refresh, expiry, rejection, disconnection, or ownerless Clear mutates
+ok 73 - D01/D04 no cached refresh, expiry, rejection, disconnection, or ownerless Clear mutates
+  ---
+  duration_ms: 52.232305
+  type: 'test'
+  ...
+# Subtest: D01 raw mock seam refuses ownerless apply, restore and clear; consumer restart requires Inspect
+ok 74 - D01 raw mock seam refuses ownerless apply, restore and clear; consumer restart requires Inspect
+  ---
+  duration_ms: 24.561718
+  type: 'test'
+  ...
+# Subtest: D05 journal serializes no raw prices, no payload/secret and only bounded final IDs; legacy migration retains ownership
+ok 75 - D05 journal serializes no raw prices, no payload/secret and only bounded final IDs; legacy migration retains ownership
+  ---
+  duration_ms: 21.107438
+  type: 'test'
+  ...
+# Subtest: D05 restart with changed chart readback, missing final evidence or altered metadata fails closed
+ok 76 - D05 restart with changed chart readback, missing final evidence or altered metadata fails closed
+  ---
+  duration_ms: 43.933798
+  type: 'test'
+  ...
+# Subtest: D04 signed invalidation watermark survives restart; stale drawings remain until explicit Clear
+ok 77 - D04 signed invalidation watermark survives restart; stale drawings remain until explicit Clear
+  ---
+  duration_ms: 16.137885
+  type: 'test'
+  ...
+# Subtest: D04 pending partial operation cannot Clear or auto-recover; clean reload explicit signed recovery only
+ok 78 - D04 pending partial operation cannot Clear or auto-recover; clean reload explicit signed recovery only
+  ---
+  duration_ms: 11.056703
+  type: 'test'
+  ...
+# Subtest: D06 current independent context without structural analysis is eligible; malformed pair and historical report denied
+ok 79 - D06 current independent context without structural analysis is eligible; malformed pair and historical report denied
+  ---
+  duration_ms: 10.070616
+  type: 'test'
+  ...
+# Subtest: D04 local disconnect while first create awaits stops subsequent mutation; pending remains
+ok 80 - D04 local disconnect while first create awaits stops subsequent mutation; pending remains
+  ---
+  duration_ms: 5.207278
+  type: 'test'
+  ...
+# Subtest: explicit pair, inspect, sync; validated partial session context with final and developing labels
+ok 81 - explicit pair, inspect, sync; validated partial session context with final and developing labels
+  ---
+  duration_ms: 15.855015
+  type: 'test'
+  ...
+# Subtest: unpaired and uninspected stop, no requests or writes
+ok 82 - unpaired and uninspected stop, no requests or writes
+  ---
+  duration_ms: 1.016297
+  type: 'test'
+  ...
+# Subtest: expiry and disconnect only mark stale; explicit Clear is independent
+ok 83 - expiry and disconnect only mark stale; explicit Clear is independent
+  ---
+  duration_ms: 6.509276
+  type: 'test'
+  ...
+# Subtest: wrong contract or scope rejects before transport
+ok 84 - wrong contract or scope rejects before transport
+  ---
+  duration_ms: 1.194496
+  type: 'test'
+  ...
+# Subtest: invalid signature rejects without mutation or automatic Clear
+ok 85 - invalid signature rejects without mutation or automatic Clear
+  ---
+  duration_ms: 1.954023
+  type: 'test'
+  ...
+# Subtest: wrong nonce rejects without mutation or automatic Clear
+ok 86 - wrong nonce rejects without mutation or automatic Clear
+  ---
+  duration_ms: 2.856293
+  type: 'test'
+  ...
+# Subtest: historical report rejects without mutation or automatic Clear
+ok 87 - historical report rejects without mutation or automatic Clear
+  ---
+  duration_ms: 1.72803
+  type: 'test'
+  ...
+# Subtest: noncurrent rejects without mutation or automatic Clear
+ok 88 - noncurrent rejects without mutation or automatic Clear
+  ---
+  duration_ms: 2.042834
+  type: 'test'
+  ...
+# Subtest: superseded near mutation rejects without mutation or automatic Clear
+ok 89 - superseded near mutation rejects without mutation or automatic Clear
+  ---
+  duration_ms: 4.983583
+  type: 'test'
+  ...
+# Subtest: transport failure rejects without mutation or automatic Clear
+ok 90 - transport failure rejects without mutation or automatic Clear
+  ---
+  duration_ms: 1.681319
+  type: 'test'
+  ...
+# Subtest: exact original deadline rejects at equality
+ok 91 - exact original deadline rejects at equality
+  ---
+  duration_ms: 2.05661
+  type: 'test'
+  ...
+# Subtest: different signed identity rejects
+ok 92 - different signed identity rejects
+  ---
+  duration_ms: 3.341436
+  type: 'test'
+  ...
+# Subtest: lifecycle must use currentness callback; uncertain Clear cannot claim success
+ok 93 - lifecycle must use currentness callback; uncertain Clear cannot claim success
+  ---
+  duration_ms: 2.715273
+  type: 'test'
+  ...
+# Subtest: second currentness check rejects producer invalidation and does not auto-clear
+ok 94 - second currentness check rejects producer invalidation and does not auto-clear
+  ---
+  duration_ms: 2.490668
+  type: 'test'
+  ...
+# Subtest: popup click wiring uses text only and never invokes actions on render
+ok 95 - popup click wiring uses text only and never invokes actions on render
+  ---
+  duration_ms: 14.155481
+  type: 'test'
+  ...
+# Subtest: chart change during exchange stops before mutation
+ok 96 - chart change during exchange stops before mutation
+  ---
+  duration_ms: 4.718264
+  type: 'test'
+  ...
+# Subtest: re-pair requires a new explicit Inspect before Sync
+ok 97 - re-pair requires a new explicit Inspect before Sync
+  ---
+  duration_ms: 0.730121
+  type: 'test'
+  ...
+# Subtest: disconnect during Inspect binds nothing
+ok 98 - disconnect during Inspect binds nothing
+  ---
+  duration_ms: 0.54997
+  type: 'test'
+  ...
+# Subtest: expired label stays stale after a clock rollback
+ok 99 - expired label stays stale after a clock rollback
+  ---
+  duration_ms: 2.932405
+  type: 'test'
+  ...
+# Subtest: older parallel recheck cannot move the watermark back: same event invalidated
+ok 100 - older parallel recheck cannot move the watermark back: same event invalidated
+  ---
+  duration_ms: 31.187103
+  type: 'test'
+  ...
+# Subtest: older parallel recheck cannot move the watermark back: later event invalidated
+ok 101 - older parallel recheck cannot move the watermark back: later event invalidated
+  ---
+  duration_ms: 8.630961
+  type: 'test'
+  ...
+# Subtest: older parallel recheck cannot move the watermark back: later event current
+ok 102 - older parallel recheck cannot move the watermark back: later event current
+  ---
+  duration_ms: 8.004922
+  type: 'test'
+  ...
+# Subtest: recheck grants no permit once a parallel recheck has failed
+ok 103 - recheck grants no permit once a parallel recheck has failed
+  ---
+  duration_ms: 5.739222
+  type: 'test'
+  ...
+# Subtest: un-awaited recheck grants no permit after Sync has returned
+ok 104 - un-awaited recheck grants no permit after Sync has returned
+  ---
+  duration_ms: 7.044148
+  type: 'test'
+  ...
+# Subtest: Clear after disconnect rejects changed chart scope without removal
+ok 105 - Clear after disconnect rejects changed chart scope without removal
+  ---
+  duration_ms: 3.367627
+  type: 'test'
+  ...
+# Subtest: disconnect during Clear scope verification revokes that operation
+ok 106 - disconnect during Clear scope verification revokes that operation
+  ---
+  duration_ms: 0.711511
+  type: 'test'
+  ...
+# Subtest: Clear timeout closes its permit before abandoned port resumes
+ok 107 - Clear timeout closes its permit before abandoned port resumes
+  ---
+  duration_ms: 0.852188
+  type: 'test'
+  ...
+# Subtest: disconnect after first Clear mutation prevents subsequent in-flight removal
+ok 108 - disconnect after first Clear mutation prevents subsequent in-flight removal
+  ---
+  duration_ms: 0.744093
+  type: 'test'
+  ...
+# Subtest: completed Clear cannot authorize a retained callback
+ok 109 - completed Clear cannot authorize a retained callback
+  ---
+  duration_ms: 0.951363
+  type: 'test'
+  ...
+# Subtest: pre-apply hung inspect times out and late completion cannot authorize mutation
+ok 110 - pre-apply hung inspect times out and late completion cannot authorize mutation
+  ---
+  duration_ms: 5.224698
+  type: 'test'
+  ...
+# Subtest: pre-apply hung exchange times out and late completion cannot authorize mutation
+ok 111 - pre-apply hung exchange times out and late completion cannot authorize mutation
+  ---
+  duration_ms: 1.731296
+  type: 'test'
+  ...
+1..111
+# tests 111
+# suites 0
+# pass 111
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 645.394829

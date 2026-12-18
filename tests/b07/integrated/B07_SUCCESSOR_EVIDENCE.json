@@ -3,7 +3,7 @@
   "repository": "jenozu/topstep",
   "branch": "qa/b07-adapter-bindings-successor",
   "base": "42dc89c9e7eb081ba95ab27ad1b3aa40a00948df",
-  "implementationCommit": "fd0b2364d499e1c89b05788945508207c7d6de1e",
+  "implementationCommit": "3d402100d702f4d720b80cf7ab570622c02b88e3",
   "priorImplementationCommit": "bc5d19f4995ede6ad516dad409dbfab793323915",
   "preservedEvidenceCommit": "ae8d09df07bf026169fd1ef12abcd052e93d090a",
   "producerCandidate": "d64969a27bc726b88d56b6c8519c505745484380",
@@ -28,7 +28,8 @@
     "tests/b07/integrated/raw-evidence/focused-rerun.log",
     "tests/b07/integrated/B07_SUCCESSOR_EVIDENCE.json",
     "tests/b07/integrated/B07_SUCCESSOR_HANDOFF.md",
-    "docs/B07_ADAPTER_BINDINGS_HANDOFF.md"
+    "docs/B07_ADAPTER_BINDINGS_HANDOFF.md",
+    "tests/b07/integrated/raw-evidence/corrected-t09-b06-rerun.log"
   ],
   "focusedTests": [
     {
@@ -41,14 +42,14 @@
     },
     {
       "command": "node inline runner requiring tests/b07/integrated/b07-a-bindings.cjs",
-      "result": "19/19 observed; boundary_gaps=1",
+      "result": "19/19 observed; boundary_gaps=0",
       "observations": [
         "A01: all three STOPPED with zero calls; UNKNOWN_SCHEMA_OR_PURPOSE, EXPIRED_RESPONSE, SERVER_LEASE_EXPIRED.",
         "A02: all three STOPPED with zero calls; EXPIRED_RESPONSE, INVALID_ENVELOPE_FIELDS, SIGNATURE_INVALID.",
         "A13: all four STOPPED with zero calls; PAYLOAD_EXPIRY_NOT_ORIGINAL, ORIGINAL_EXPIRY_MISMATCH, ORIGINAL_EXPIRY_MISMATCH, PROVIDER_EXPIRED.",
         "A15: all five STOPPED with zero calls; SIGNATURE_INVALID, EXACT_IDENTITY_MISMATCH, EXACT_IDENTITY_MISMATCH, AUDIENCE_MISMATCH, NONCE_MISMATCH.",
         "T09 missing_sidecar and mismatched_sidecar STOPPED/CONTEXT_NOT_ELIGIBLE; unverified_coverage STOPPED/READINESS_INCONSISTENT.",
-        "T09 historical_analysis_visible synced and created 11 lines: RAW_OBSERVED_BOUNDARY_GAP, not accepted as a pass."
+        "T09 historical_analysis_visible used purpose historical_report and STOPPED/UNKNOWN_SCHEMA_OR_PURPOSE with callsDelta 0 and ownedMutation false; no boundary gap."
       ]
     },
     {
@@ -77,6 +78,12 @@
     {
       "command": "node --check focused JavaScript files; python3 -m py_compile focused Python files and dynamic_bridge.py",
       "result": "all syntax checks passed"
+    },
+    {
+      "command": "node --test tests/b06b-lifecycle.test.js tests/b06b-fix.test.js tests/b06-integration.test.js tests/b06c-interface.test.js",
+      "result": "111 passed, 0 failed, 0 skipped",
+      "evidenceLog": "tests/b07/integrated/raw-evidence/corrected-t09-b06-rerun.log",
+      "sha256": "9fe5659a2047f8d5b0f90993c229c73aef334d00f2be52ec09b889fc07294746"
     }
   ],
   "f10Boundary": {
@@ -90,8 +97,16 @@
       "candidate sync lock granted",
       "loser sync lock denied (granted:false)"
     ],
-    "loserState": {"freshness": "unavailable", "current": false, "pending": false},
-    "ownerState": {"freshness": "fresh", "current": true, "pending": false},
+    "loserState": {
+      "freshness": "unavailable",
+      "current": false,
+      "pending": false
+    },
+    "ownerState": {
+      "freshness": "fresh",
+      "current": true,
+      "pending": false
+    },
     "loserStatus": "STOPPED",
     "underlyingOrOuterDiagnosticObserved": "CURRENTNESS_CHECK_REQUIRED",
     "loserMutationCount": 0,
@@ -102,14 +117,15 @@
     "acceptanceClassification": "RAW_OBSERVED_NOT_ACCEPTED"
   },
   "rawEvidence": {
-    "path": "tests/b07/integrated/raw-evidence/focused-rerun.log",
-    "sha256": "bf5fceee3c258419f247f06ed1711e61d74759166647cb816a30046764e50c44",
-    "containsSecrets": false
+    "path": "tests/b07/integrated/raw-evidence/corrected-t09-b06-rerun.log",
+    "sha256": "7b673114f249243893454185e8867472785097f8501e1777974b98858769674f",
+    "containsSecrets": false,
+    "supersedes": "tests/b07/integrated/raw-evidence/focused-rerun.log for corrected T09 classification; prior file retained as historical evidence"
   },
   "executionProvenance": {
     "focusedDynamic6of6": {
       "environment": "local cloud sandbox",
-      "commit": "fd0b2364d499e1c89b05788945508207c7d6de1e",
+      "commit": "3d402100d702f4d720b80cf7ab570622c02b88e3",
       "result": "2/2 focused F10 plus 4/4 previously verified dynamic smoke tests; 6/6 local dynamic checks",
       "externalHosted6of6Log": "not available; not claimed as hosted execution"
     },
@@ -121,18 +137,67 @@
       "result": "6 passed, 0 failed; unfrozen negative control observed B07_NOT_FROZEN exit 2"
     },
     "historicalEvidenceReused": [
-      {"run": 50339942383, "job": 155289501163, "checkout": "aea4c51a0a58b1c6f82a03998b37fcc6279e7ed8", "passed": 171, "failed": 0},
-      {"run": 50337836704, "job": 155282193013, "checkout": "ef3f46873531ea672f8901f3797a7aac83263aa1", "passed": 22, "failed": 0}
-    ]
+      {
+        "run": 50339942383,
+        "job": 155289501163,
+        "checkout": "aea4c51a0a58b1c6f82a03998b37fcc6279e7ed8",
+        "passed": 171,
+        "failed": 0
+      },
+      {
+        "run": 50337836704,
+        "job": 155282193013,
+        "checkout": "ef3f46873531ea672f8901f3797a7aac83263aa1",
+        "passed": 22,
+        "failed": 0
+      }
+    ],
+    "correctedT09": {
+      "logSha256": "fc350dcfab13625d7b302ce38c0958f8ed9e0e6a514e8c352fa41e9ab5716f0a",
+      "result": "19/19 observed; boundary_gaps=0",
+      "historicalVariant": {
+        "inputPurpose": "historical_report",
+        "status": "STOPPED",
+        "error": "UNKNOWN_SCHEMA_OR_PURPOSE",
+        "callsDelta": 0,
+        "ownedMutation": false
+      }
+    },
+    "correctedRuntimeAdapter": {
+      "logSha256": "02963664f31b070b8f9de77facb7c34832ec6300677eb56219bbf735578e0ee2",
+      "result": "3 passed, 0 failed"
+    },
+    "incorporatedB06": {
+      "branch": "qa/b06-negative-control-76e13ef",
+      "implementationPin": "8d07e14c028c3175448785a69c6ccfcef96327b3",
+      "persistedSuccessorTip": "08cf0847a25caa53b0882ce1c341325112461786",
+      "closureDocument": "docs/B06_FINAL_SAFETY_CLOSURE.md",
+      "hostedFocusedRun": 50341728243,
+      "hostedFocusedJob": 155295767504,
+      "hostedResult": "68/68 focused, 237/237 full, zero failed/skipped",
+      "localFocusedResult": "111 passed, 0 failed, 0 skipped",
+      "incorporation": "already present through the common ancestor at 8d07e14; no wholesale branch merge performed"
+    }
   },
   "remainingGates": {
-    "unbound": ["P05", "P08", "F04", "F09"],
-    "demonstratedBoundaryGap": ["T09.historical_analysis_visible: existing consumer accepted and created 11 drawings despite the focused historical-analysis input; coordinator/product-owner seam remains required"],
+    "unbound": [
+      "P05",
+      "P08",
+      "F04",
+      "F09"
+    ],
+    "demonstratedBoundaryGap": [],
     "reasons": {
-      "P05/P08": "Current B06 protocol/lifecycle seam does not expose authorized category-scoped hide/restore operations.",
-      "F04": "Current dynamic service does not expose the approved owned-remove fault-injection path.",
-      "F09": "Inspect can report RESTORE_REQUIRED, but no approved actual Restore operation is exposed.",
+      "P05/P08": "B06 lifecycle/recovery code is incorporated and verified, but category-scoped P05/P08 adapter bindings are not yet demonstrated against an approved combined candidate.",
+      "F04": "Current dynamic service still does not expose the approved owned-remove fault-injection path.",
+      "F09": "Inspect can report RESTORE_REQUIRED, but no approved actual Restore operation is exposed to the B07 adapter.",
       "combinedCandidate": "No frozen paired candidate; no full 54-scenario acceptance run is authorized."
+    },
+    "reconciledDrawingBehavior": {
+      "observedContextOnly": "8 owned session lines in F10/current-context synthetic trace",
+      "historicalPurpose": "rejected before operations; no drawings authorized",
+      "elevenLineBehavior": "not accepted; prior relabelled-current probe was invalid and is superseded",
+      "rule": "eleven-line behavior requires independently authorized structural provenance; none is claimed here"
     }
   },
   "status": "BLOCKED_NOT_ACCEPTANCE",
