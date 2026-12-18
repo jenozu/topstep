@@ -10,7 +10,6 @@ const {validateHeader,validateCurrent}=require('../p04/publication-envelope');
 const {setup,preserved}=require('./fixtures/p04-fixtures');
 const v=require('./fixtures/b06-contract-vectors.json');
 const T=1800000000000;
-const requestPairs=new Map(v.requests.map(x=>[x.name,x]));
 const envelopes=new Map(v.envelopes.map(x=>[x.name,x.value]));
 const clone=x=>JSON.parse(JSON.stringify(x));
 const identity=v.identity;
