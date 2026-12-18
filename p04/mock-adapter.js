@@ -166,8 +166,8 @@ async function runP04Mock(wire, winArg, clock, guard) {
     }
     for(const e of [...entries]){
       if(desired.some(d=>d.id===e.id))continue;
-      tick();read(e);attempted=true;
-      await locate().chart.removeEntity(e.entity);
+      tick();read(e);const target=locate().chart;tick();attempted=true;
+      await target.removeEntity(e.entity);
       expected=expected.filter(x=>x!==e.entity);exact();
       entries=entries.filter(x=>x!==e);counts.removed++;
     }
