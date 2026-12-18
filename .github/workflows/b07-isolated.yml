@@ -1,0 +1,35 @@
+name: B07 isolated safety verification
+on:
+  push:
+    branches: [qa/b07-synthetic-harness-recovery]
+    paths:
+      - 'tests/b07/**'
+      - 'tests/b07-safety.test.js'
+      - '.github/workflows/b07-isolated.yml'
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Execute existing inventory and isolated runner
+        run: |
+          git merge-base --is-ancestor 76e13ef1bc5519a73e92070c5c36c0845f0ac47a HEAD
+          sudo unshare --net -- env PATH="$PATH" RUNNER_TEMP="$RUNNER_TEMP" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$PWD" bash -euc '
+            node tests/b07/check-inventory.cjs
+            rc=0
+            node tests/b07/run.cjs --inventory "$RUNNER_TEMP/b07-inventory.json" || rc=$?
+            test "$rc" = 1
+            node -e "const r=require(process.env.RUNNER_TEMP+\"/b07-inventory.json\"); console.log(JSON.stringify(r.scenarioCounts)); if(r.results.length!==54)process.exit(1)"
+            node tests/b07/run-isolated.cjs "$RUNNER_TEMP/b07-isolated.json" || rc=$?
+            cat "$RUNNER_TEMP/b07-isolated.json"
+            node -e "const r=require(process.env.RUNNER_TEMP+\"/b07-isolated.json\"); if(r.exitCode!==0||r.counts.failed||!r.counts.passed)process.exit(1)"
+          '

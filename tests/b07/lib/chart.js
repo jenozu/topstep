@@ -83,8 +83,8 @@ function makeChart({protectedSpec,contract='MNQH27',observe=()=>{}}){
     const cache=new Map();
     const stable=()=>frames().map(f=>{const k=f.id+'|'+f.src;if(!cache.has(k))cache.set(k,{get id(){return f.id;},get src(){return f.src;},get contentWindow(){return inner;}});return cache.get(k);});
     const win={location:{origin:'https://topstepx.com'},document:{querySelectorAll:()=>stable()},crypto:webcrypto};
-    win.top=win;
-    return new Proxy(win,{get:(t,k)=>{if(typeof k==='symbol'||INERT.has(k)||['location','document','crypto','top'].includes(k))return t[k];forbid('unapproved-window-api',String(k));return undefined;}});
+    const proxy=new Proxy(win,{get:(t,k)=>{if(typeof k==='symbol'||INERT.has(k)||['location','document','crypto','top'].includes(k))return t[k];forbid('unapproved-window-api',String(k));return undefined;}});
+    win.top=proxy;return proxy;
   }
   return {
     S,view,
