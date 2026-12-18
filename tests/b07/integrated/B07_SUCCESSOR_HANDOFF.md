@@ -52,3 +52,10 @@ The current 6/6 dynamic count is a local cloud-sandbox result: the 2/2 focused F
 3. Obtain final owner-provided B02/B06 adapters and a single frozen, non-null combined candidate before attempting P05/P08/F04/F09 or the 54-scenario run.
 4. Re-run the gated runner only with those real synthetic-only adapters, preserving the original oracle and independent safety assertions.
 5. Require exact paired source pins, independent variant verification, zero safety violations, and coordinator approval before acceptance. This branch authorizes no merge, live activation, or full acceptance.
+
+## Current successor update — offline preview and seam review
+
+- **Interactive offline preview:** commit `54279bb4406696865f803e99f30efbe21a452449` on this branch. The owner-review page was verified through the sandbox browser at the local forwarded HTTP route: six SNR cards, premarket report, session level, deterministic +30-second clock advance, explicit enable/apply, one assistant-owned projection line at `20029.75`, and the separate manual line at `20015.00`. No live connectivity or chart transport was used. Launch details are in [`docs/OFFLINE_SYNTHETIC_PREVIEW.md`](../../docs/OFFLINE_SYNTHETIC_PREVIEW.md).
+- **Focused preparation:** `node --test tests/b07/integrated/prepare.test.cjs` — 6 passed, 0 failed, 0 skipped.
+- **Exact B06 seam inspection:** `p04/b06c/lifecycle.js` exposes `inspect`, `apply`, `clear`, `invalidate`, `disconnect`, `abort`, and `current`; `p04/b06c/protocol.js` requires the lifecycle `apply` and `clear` ports; `p04/b06c/wire.js` only forwards authenticated mock requests. There is no category-scoped hide/restore lifecycle operation, approved owned-remove fault-injection hook, or actual Restore operation for the B07 adapter to bind.
+- **Eligibility conclusion:** P05/P08/F04/F09 remain unbound and the conclusion is unchanged: no product seam is fabricated, no mandatory gate is weakened, and no combined candidate is frozen. Full 54-scenario/130-variant acceptance remains not executed.

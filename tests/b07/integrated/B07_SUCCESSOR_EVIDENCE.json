@@ -198,6 +198,25 @@
       "historicalPurpose": "rejected before operations; no drawings authorized",
       "elevenLineBehavior": "not accepted; prior relabelled-current probe was invalid and is superseded",
       "rule": "eleven-line behavior requires independently authorized structural provenance; none is claimed here"
+    },
+    "interfaceInspection": {
+      "b06LifecycleExports": [
+        "inspect",
+        "apply",
+        "clear",
+        "invalidate",
+        "disconnect",
+        "abort",
+        "current"
+      ],
+      "b06ProtocolRequiredPorts": [
+        "apply",
+        "clear"
+      ],
+      "missingForP05P08": "category-scoped hide/restore lifecycle operation",
+      "missingForF04": "approved owned-remove fault-injection hook",
+      "missingForF09": "actual Restore operation",
+      "conclusion": "No eligible bindings demonstrated; no product seam fabricated."
     }
   },
   "status": "BLOCKED_NOT_ACCEPTANCE",
@@ -209,5 +228,24 @@
     "secretsOrProviderDataIncluded": false,
     "mainMergeOrActivation": false,
     "full54ScenarioAcceptance": false
+  },
+  "previewCommit": "54279bb4406696865f803e99f30efbe21a452449",
+  "previewVerification": {
+    "launch": "python3 -m http.server 8765; open /live_first/demo.html",
+    "browser": "sandbox browser",
+    "observed": [
+      "six SNR cards",
+      "premarket report",
+      "session level",
+      "+30 second fixture clock",
+      "explicit enable/apply",
+      "one assistant-owned line at 20029.75",
+      "separate manual line at 20015.00"
+    ],
+    "liveConnectivity": false
+  },
+  "focusedPreparationAfterPreview": {
+    "command": "node --test tests/b07/integrated/prepare.test.cjs",
+    "result": "6 passed, 0 failed, 0 skipped"
   }
 }
