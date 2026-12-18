@@ -365,3 +365,28 @@ test('R11 the freshness label also follows the lifecycle, not only the watermark
   await r.f.controller.invalidate();// local block: no producer event, no watermark change
   a.equal(r.service.view().freshness,'stale');
 });
+
+test('S1 authority revoked in permit continuation cannot reach first mutation',async()=>{
+  let armed=false;
+  const r=rig({port:async(x,real)=>real.apply({...x,recheck:async()=>{
+    const p=await x.recheck();
+    return {...p,assert:()=>{
+      p.assert();
+      if(!armed){armed=true;queueMicrotask(()=>r.service.disconnect());}
+    }};
+  }})});
+  await ready(r);const out=await r.service.sync();
+  a.equal(armed,true);a.equal(out.status,'STOPPED');a.equal(r.f.calls.length,0);preserved(r.f);
+});
+test('S1 expiry in permit continuation cannot reach first mutation',async()=>{
+  let armed=false;
+  const r=rig({port:async(x,real)=>real.apply({...x,recheck:async()=>{
+    const p=await x.recheck();
+    return {...p,assert:()=>{
+      p.assert();
+      if(!armed){armed=true;queueMicrotask(()=>r.setNow(p.expiresAt));}
+    }};
+  }})});
+  await ready(r);const out=await r.service.sync();
+  a.equal(armed,true);a.equal(out.status,'STOPPED');a.equal(r.f.calls.length,0);preserved(r.f);
+});
