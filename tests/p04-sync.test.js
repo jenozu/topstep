@@ -115,7 +115,7 @@ test('malformed projected plans and unavailable contradiction rejected',async()=
     const r=await f.controller.apply(p);a.equal(r.status,'STOPPED');a.deepEqual(f.calls,[]);preserved(f);
   }
 });
-test('derived adapter preserves exact pinned P03 implementation except mock identity seam',async()=>{
+test('derived adapter preserves exact pinned P03 implementation except enumerated mock identity and safety seams',async()=>{
   const original=fs.readFileSync(require.resolve('../p03/adapter'),'utf8');
   let derived=fs.readFileSync(require.resolve('../p04/mock-adapter'),'utf8');
   derived=derived.replace('/* P04 MOCK ONLY: mechanically derived from pinned P03 adapter; no extension entry point. */','/* P03: self-contained MAIN drawing transaction. P02 identity, marker, exact ID-set and readback safeguards. */')
@@ -125,7 +125,8 @@ test('derived adapter preserves exact pinned P03 implementation except mock iden
     .replace("check(typeof req.expectedContract==='string'&&/^MNQ[HMUZ]\\d{2}$/.test(req.expectedContract),'INVALID_EXPECTED_CONTRACT');\n    ","")
     .replace("ctx.src,req.expectedContract,0","ctx.src,'MNQH27',0")
     .replace("    // Restart proof is an in-memory projection of already verified owned final IDs.\n    // Validate it within this same chart transaction before any mutation.\n    if(req.finalProof!==undefined){\n      check(Array.isArray(req.finalProof)&&req.finalProof.length<=100,'INVALID_FINAL_PROOF');\n      for(const f of req.finalProof){\n        const e=entries.find(x=>x.id===f.id);\n        check(keys(f,'id price')&&e&&price(f.price)&&read(e).price===f.price,'FINAL_CONSISTENCY_UNPROVEN');\n      }\n    }\n",'')
-    .replace("const tick=()=>{exact();if(req.mode!=='clear'){check(guard===undefined||guard()===true,'AUTHORITY_CHANGED');fresh(req.payload);}};","const tick=()=>{exact();if(req.mode!=='clear')fresh(req.payload);};")
+    .replace("const tick=()=>{exact();check(guard===undefined||guard()===true,'AUTHORITY_CHANGED');if(req.mode!=='clear')fresh(req.payload);};","const tick=()=>{exact();if(req.mode!=='clear')fresh(req.payload);};")
+    .replace("tick();read(e);const target=locate().chart;tick();attempted=true;\n      await target.removeEntity(e.entity);","tick();read(e);attempted=true;\n      await locate().chart.removeEntity(e.entity);")
     .replace("module.exports={runP04Mock}","module.exports={runP03}");
   a.equal(derived,original);
   a.equal((await runP04Mock('{}')).error,'MOCK_ONLY');

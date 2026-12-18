@@ -12,6 +12,14 @@ const lifecycleFor=c=>require('../p04/b06c/lifecycle').createSyntheticLifecycle(
 
 const gate=()=>{let open;const promise=new Promise(r=>open=r);return {promise,open};};
 const tick=()=>new Promise(r=>setImmediate(r));
+// Synchronize timeout tests with observable milestones rather than fixed event-loop turns.
+const reached=async(predicate,label)=>{
+  for(let i=0;i<2000;i++){
+    if(predicate())return;
+    await tick();
+  }
+  a.fail('lifecycle did not reach '+label);
+};
 const settle=async()=>{for(let i=0;i<20;i++)await tick();};
 
 /* Full wiring rig. `hooks.respond(ctx)` may replace a producer reply; `hooks.port(x, real)` may
@@ -245,25 +253,38 @@ test('re-pair A -> B -> A keeps the watermark of A',async()=>{
 
 test('a hung lifecycle.apply times out, blocks further actions until it settles, then needs a new Inspect',async()=>{
   const hung=gate();let first=true;
-  const r=rig({port:async(x,real)=>{if(first){first=false;await hung.promise;return real.apply(x);}return real.apply(x);}});
-  await ready(r);const pending=r.service.sync();await settle();r.fire();
+  let entered=false;const completed=gate();
+  const r=rig({port:async(x,real)=>{if(first){first=false;entered=true;await hung.promise;try{return await real.apply(x);}finally{completed.open();}}return real.apply(x);}});
+  await ready(r);const pending=r.service.sync();await reached(()=>entered,'hung lifecycle entry');r.fire();
   const out=await pending;a.equal(out.error,'LIFECYCLE_TIMEOUT');a.equal(r.service.view().busy,false);
   a.equal((await r.service.sync()).error,'LIFECYCLE_UNSETTLED');
   a.equal((await r.service.clear()).error,'LIFECYCLE_UNSETTLED');
   a.equal((await r.service.inspect()).error,'LIFECYCLE_UNSETTLED');
-  hung.open();await settle();
+  hung.open();await completed.promise;
   a.equal(r.f.calls.length,0,'the abandoned apply gets no permit');
-  a.equal((await r.service.sync()).error,'INSPECT_REQUIRED');
+  // The abandoned port is settled; the timeout latch clears in its own promise continuation.
+  // Wait for the observable post-timeout state, but never accept an unsafe result.
+  let recovered=false;
+  for(let i=0;i<2000;i++){
+    const result=await r.service.sync();
+    if(result.error==='INSPECT_REQUIRED'){recovered=true;break;}
+    a.equal(result.error,'LIFECYCLE_UNSETTLED');
+    await tick();
+  }
+  a.equal(recovered,true,'settled lifecycle must require a new Inspect');
   a.equal((await r.service.inspect()).status,'READY');
   const s=await r.service.sync();a.equal(s.status,'SYNCED',JSON.stringify(s));
 });
 
 test('a timeout during a hung recheck mid-apply stops all later mutations',async()=>{
-  const hung=gate();let calls=0;
-  const q=rig({during:n=>{if(n===3){calls=q.f.calls.length;return hung.promise;}}});
-  await ready(q);const pending=q.service.sync();await settle();q.fire();
-  a.equal((await pending).error,'LIFECYCLE_TIMEOUT');hung.open();await settle();
-  a.equal(calls,1);a.equal(q.f.calls.length,calls);a.notEqual(q.service.view().freshness,'fresh');
+  const hung=gate(),completed=gate();let calls=null,entered=false;
+  const q=rig({during:n=>{if(n===3){calls=q.f.calls.length;entered=true;return hung.promise;}},port:async(x,real)=>{try{return await real.apply(x);}finally{completed.open();}}});
+  await ready(q);const pending=q.service.sync();
+  await reached(()=>entered,'third request after first mutation');
+  a.equal(calls,1,'first mutation precedes the hung second recheck');
+  q.fire();a.equal((await pending).error,'LIFECYCLE_TIMEOUT');
+  hung.open();await completed.promise;
+  a.equal(q.f.calls.length,calls);a.notEqual(q.service.view().freshness,'fresh');
 });
 
 test('L6 a new consumer after disconnect needs a new Inspect before any mutation',async()=>{
@@ -343,4 +364,39 @@ test('R11 the freshness label also follows the lifecycle, not only the watermark
   const r=rig();await synced(r);a.equal(r.service.view().freshness,'fresh');
   await r.f.controller.invalidate();// local block: no producer event, no watermark change
   a.equal(r.service.view().freshness,'stale');
+});
+
+test('S1 authority revoked in permit continuation cannot reach first mutation',async()=>{
+  let armed=false;
+  const r=rig({port:async(x,real)=>real.apply({...x,recheck:async()=>{
+    const p=await x.recheck();
+    return {...p,assert:()=>{
+      p.assert();
+      if(!armed){armed=true;queueMicrotask(()=>r.service.disconnect());}
+    }};
+  }})});
+  await ready(r);const out=await r.service.sync();
+  a.equal(armed,true);a.equal(out.status,'STOPPED');a.equal(r.f.calls.length,0);preserved(r.f);
+});
+test('S1 expiry in permit continuation cannot reach first mutation',async()=>{
+  let armed=false;
+  const r=rig({port:async(x,real)=>real.apply({...x,recheck:async()=>{
+    const p=await x.recheck();
+    return {...p,assert:()=>{
+      p.assert();
+      if(!armed){armed=true;queueMicrotask(()=>r.setNow(p.expiresAt));}
+    }};
+  }})});
+  await ready(r);const out=await r.service.sync();
+  a.equal(armed,true);a.equal(out.status,'STOPPED');a.equal(r.f.calls.length,0);preserved(r.f);
+});
+
+test('disconnect revokes Sync but permits independently verified explicit Clear',async()=>{
+  const r=rig();await synced(r);const calls=r.f.calls.length;
+  r.service.disconnect();await settle();
+  a.equal(r.service.view().canSync,false);
+  a.equal(r.f.calls.length,calls);
+  a.equal(r.service.view().canClear,true);
+  a.equal((await r.service.clear()).status,'CLEARED');
+  a.equal(r.f.journal().registry.entries.length,0);preserved(r.f);
 });

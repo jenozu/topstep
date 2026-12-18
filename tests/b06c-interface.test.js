@@ -107,3 +107,15 @@ test('un-awaited recheck grants no permit after Sync has returned',async()=>{
     apply:async x=>{await x.recheck();late=outcome(x.recheck());await tick();return {status:'SYNCED',current:true};}});
   await ready(r);a.equal((await r.service.sync()).status,'SYNCED');held.open();a.equal(await late,'PERMIT_CLOSED');
 });
+
+test('Clear after disconnect rejects changed chart scope without removal',async()=>{
+  const r=rig();await ready(r);await r.service.sync();r.service.disconnect();
+  r.setChart({status:'READY',verified:true,identity:r.pub.meta,generation:'generation-2',chartId:'chart-1'});
+  a.equal((await r.service.clear()).error,'CHART_SCOPE_CHANGED');a.equal(r.counts().clears,0);
+});
+test('disconnect during Clear scope verification revokes that operation',async()=>{
+  const held=gate(),entered=gate();let block=false;
+  const r=rig({inspect:()=>{if(block){entered.open();return held.promise;}}});
+  await ready(r);block=true;const pending=r.service.clear();await entered.promise;
+  r.service.disconnect();held.open();a.equal((await pending).error,'PAIRING_LOST');noMutation(r);
+});

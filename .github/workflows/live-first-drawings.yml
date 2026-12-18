@@ -27,6 +27,8 @@ jobs:
         run: |
           python -m unittest p04.test_contextual -v
           python -m p04.test_contextual --emit > "$RUNNER_TEMP/p04-projection.json"
+      - name: Focused B06 lifecycle regressions
+        run: node --test tests/b06c-interface.test.js tests/b06-integration.test.js
       - run: npm test
         env:
           P04_PROJECTION_FILE: ${{ runner.temp }}/p04-projection.json
@@ -34,10 +36,21 @@ jobs:
       - run: python live_first/export.py live_first/fixtures/ready.json --contract-id SYNTH:MNQ:2026-12 --contract-name MNQZ26 --rollover-id synthetic-2026-12 --trading-date 2026-12-10 --now 2026-12-10T14:28:00Z --max-age 90 > synthetic-projection.json
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
-      - run: node tests/browser/mock-page-check.js
-      - run: node tests/browser/live-first-fixture.js
-      - run: node tests/browser/p03-extension-check.js
-      - run: node tests/browser/p04-extension-check.js "$RUNNER_TEMP/p04-projection.json"
+      - name: Browser fixtures in isolated network namespace
+        run: |
+          sudo --preserve-env=PATH,HOME,RUNNER_TEMP unshare --net -- bash -euc '
+            ip link set lo up
+            test "$(ip -o link show | wc -l)" -eq 1
+            test -z "$(ip route show default)"
+            test -z "$(ip -6 route show default)"
+            runuser -u "$SUDO_USER" --preserve-environment -- bash -euc "
+              node tests/browser/b06-network-canary.js
+              node tests/browser/mock-page-check.js
+              node tests/browser/live-first-fixture.js
+              node tests/browser/p03-extension-check.js
+              node tests/browser/p04-extension-check.js \"\$RUNNER_TEMP/p04-projection.json\"
+            "
+          '
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: success()
         with:

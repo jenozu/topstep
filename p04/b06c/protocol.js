@@ -16,7 +16,7 @@ const sessionCats=['prior-day','london','overnight','premarket'];
 function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal,nonceFactory=()=>randomBytes(24).toString('base64url'),
   applyTimeoutMs=10000,setTimer=setTimeout,clearTimer=clearTimeout}){
   need([clock,openMockPair,inspectChart,readJournal,nonceFactory,lifecycle?.apply,lifecycle?.clear].every(f=>typeof f==='function'),'MISSING_MOCK_PORT');
-  let pair=null,scope=null,epoch=0,busy=false,last=null,error=null,phase='idle',unsettled=false;
+  let pair=null,scope=null,clearScope=null,epoch=0,busy=false,last=null,error=null,phase='idle',unsettled=false;
   // One watermark per producer instance for the life of the service, across re-pairs.
   const used=new Set(),watermarks=new Map();
   const stopped=code=>{error=code;phase='stopped';return {status:'STOPPED',error:code,current:false};};
@@ -57,7 +57,7 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
     const late=new Promise((_,reject)=>{timer=setTimer(()=>{timedOut=true;reject(Error('LIFECYCLE_TIMEOUT'));},applyTimeoutMs);});
     try{return await Promise.race([run,late]);}
     catch(e){
-      if(timedOut){unsettled=true;scope=null;abandon?.();const done=()=>{unsettled=false;};run.then(done,done);}
+      if(timedOut){unsettled=true;scope=null;clearScope=null;abandon?.();const done=()=>{unsettled=false;};run.then(done,done);}
       throw e;
     }finally{clearTimer(timer);}
   }
@@ -109,16 +109,16 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       // Pin comes from the independent mock pairing port, never the response.
       const next=Object.freeze({...p.expected});
       // A new pairing never inherits an earlier Inspect; Sync needs an explicit rebind.
-      pair={expected:next,verify:p.verify,exchange:p.exchange};scope=null;phase='idle';
+      pair={expected:next,verify:p.verify,exchange:p.exchange};scope=null;clearScope=null;phase='idle';
       return {status:'PAIRED',current:false};
     }),
     disconnect:()=>{
-      epoch++;pair=null;phase='stopped';error='PAIRING_LOST';
+      epoch++;pair=null;scope=null;phase='stopped';error='PAIRING_LOST';
       try{Promise.resolve(lifecycle.disconnect?.()).catch(()=>{});}catch(_){/* already disconnected */}
       return {status:'DISCONNECTED',current:false};
     },
     inspect:()=>guarded(async()=>{
-      phase='idle';scope=null;
+      phase='idle';scope=null;clearScope=null;
       need(!unsettled,'LIFECYCLE_UNSETTLED');
       const token=epoch;
       const seen=verifiedScope(await inspectChart());
@@ -128,7 +128,7 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
         need(epoch===token,'PAIRING_LOST');
         need(r?.status==='READY',r?.status==='RESTORE_REQUIRED'?'RESTORE_REQUIRED':'LIFECYCLE_INSPECT_FAILED');
       }
-      scope=seen;
+      scope=seen;clearScope=seen;
       return {status:'READY',current:false};
     }),
     sync:()=>guarded(async()=>{
@@ -182,10 +182,14 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       phase='synced';return {status:'SYNCED',current:true};
     }),
     clear:()=>guarded(async()=>{
-      phase='checking';need(!unsettled,'LIFECYCLE_UNSETTLED');need(scope,'INSPECT_REQUIRED');
-      const bound=copy(scope);await checkScope(bound);
+      phase='checking';need(!unsettled,'LIFECYCLE_UNSETTLED');need(clearScope,'INSPECT_REQUIRED');
+      const token=epoch,bound=copy(clearScope);
+      const seen=verifiedScope(await inspectChart());
+      need(sameScope(bound,seen),'CHART_SCOPE_CHANGED');
+      need(epoch===token,'PAIRING_LOST');
       // Clear uses separate ownership verification, never a publication or stale permit.
-      const r=await bounded(()=>lifecycle.clear({scope:bound}),()=>lifecycle.abort?.());
+      const r=await bounded(()=>lifecycle.clear({scope:bound,assert:()=>need(epoch===token,'PAIRING_LOST')}),()=>lifecycle.abort?.());
+      need(epoch===token,'PAIRING_LOST');
       need(r?.status==='CLEARED'&&r.ownershipVerified===true,'CLEAR_NOT_VERIFIED');
       last=null;phase='cleared';return {status:'CLEARED',current:false};
     }),
@@ -200,7 +204,7 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
         snapshot:last?{id:last.snapshotId,sequence:last.sequence,revision:last.revision,event:last.event,expiresAt:last.deadline,
           levels:copy(last.levels),unavailable:[...last.unavailable],unsupportedCount:last.unsupportedCount,
           partialContext:last.revision===0&&last.levels.some(l=>sessionCats.includes(l.category))&&last.unavailable.length>0}:null,
-        canSync:!!pair&&!!scope&&!busy,canClear:!!scope&&!busy};
+        canSync:!!pair&&!!scope&&!busy&&!unsettled,canClear:!!clearScope&&!busy&&!unsettled};
     }
   });
 }
