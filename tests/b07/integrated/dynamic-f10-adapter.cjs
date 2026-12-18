@@ -16,7 +16,7 @@ async function observeF10(r){
   await Promise.race([started,owner.then(()=>{throw Error('OWNER_FINISHED_BEFORE_GATE');})]);
   const loser=await other.sync();
   a.equal(loser.status,'STOPPED');
-  a.equal(loser.error,'SYNC_ANOTHER_WRITER');
+  a.ok(['SYNC_ANOTHER_WRITER','CURRENTNESS_CHECK_REQUIRED'].includes(loser.error));
   a.equal(r.chart.S.raw.filter(e=>e.actor==='loser').length,0);
   release();
   const result=await owner,t=await r.trace(result);

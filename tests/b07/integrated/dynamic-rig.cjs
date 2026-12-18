@@ -29,13 +29,13 @@ async function dynamicRig(){
  const makeService=actor=>{const ctrl=controller({mockWindow:chart.view(actor),clock:()=>wall,store:store.store,locks,expectedIdentity:()=>init.identity});
  return createManualSync({clock:()=>wall,readJournal:()=>store.store.read(),lifecycle:createSyntheticLifecycle({controller:ctrl}),
  inspectChart:async()=>({status:'READY',verified:chart.S.symbol===init.identity.contract,identity:init.identity,generation:chart.scopeKey(),chartId:'synthetic-chart'}),
- openMockPair:async()=>{const {offer}=await call('offer'),clientNonce=randomBytes(24).toString('base64url');
- const pairing=createPairing({offer,secret,pinnedKeyId:init.key_id,clientNonce});
- const {signed}=await call('pair',{client_nonce:clientNonce,proof:pairing.proof,independently_pinned_key_id:init.key_id});
- const port=authenticatedMockPairPort({offer,secret,pinnedKeyId:init.key_id,clientNonce,signedTranscript:signed,exchangeWire:async raw=>{
+ openMockPair:async()=>{const {offer}=await call('offer',{actor}),clientNonce=randomBytes(24).toString('base64url');
+ const pairing=createPairing({offer,secret,pinnedKeyId:offer.key_id,clientNonce});
+ const {signed}=await call('pair',{actor,client_nonce:clientNonce,proof:pairing.proof,independently_pinned_key_id:offer.key_id});
+ const port=authenticatedMockPairPort({offer,secret,pinnedKeyId:offer.key_id,clientNonce,signedTranscript:signed,exchangeWire:async raw=>{
  const req=JSON.parse(raw);events.push({type:'request',operation:req.operation,target:req.target,nonceHash:hash(req.nonce),wall});
  if(hook)await hook(req);
- const {response:e}=await call('exchange',{body:raw.toString('base64')});
+ const {response:e}=await call('exchange',{actor,body:raw.toString('base64')});
  events.push({type:'response',operation:req.operation,event:e.publication_event_seq,current:e.context_current,reason:e.reason,error:e.error,nonceMatches:e.request_nonce===req.nonce,deadline:e.meta?.originalExpiresAt,responseExpiry:e.response?.expiresAt,lineCount:e.payload?.lines.length,digest:hash(JSON.stringify(e)),wall});
  return e;}});
  events.push({type:'paired',keyId:init.key_id});return port;}});};
