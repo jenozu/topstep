@@ -6,7 +6,11 @@ const git=(dir,...args)=>execFileSync('git',['-C',dir,...args],{encoding:'utf8'}
 const args=process.argv.slice(2),mode=args[0]||'--inventory',out=path.resolve(args[1]||'b07-evidence.json');
 const owner={A11:'Exact endpoint/manifest approval and actual runtime route adapter outstanding',A12:'Exact runtime capability boundary and permissions review outstanding',T12:'Exact chart-provider mapping and practice scope approval outstanding'};
 const runtime=new Set(['A01','A02','A12','A14','T09','T12','T14','P01']);
-const {bindings,assess}=mode==='--probe'?require('./bindings'):{bindings:{},assess:null};
+const extra=require('./bindings-extra');
+const existing=mode==='--probe'?require('./bindings'):null;
+const bindings=existing?{...existing.bindings,...extra.bindings}:{};
+const assess=existing?.assess;
+for(const id of extra.deferred)runtime.add(id);
 async function main(){
  const report={kind:'B07 synthetic evidence; never final acceptance',extensionSha:git(root,'rev-parse','HEAD'),producerSha:null,mode,results:[]};
  if(mode==='--probe'){
@@ -24,8 +28,8 @@ async function main(){
   for(const c of spec.cases){const matches=(data.observations||[]).filter(x=>x.caseId===c.id);const errors=matches.length===1?verify(spec,c,matches[0]):['missing/duplicate observation'];report.results.push({id:c.id,classification:errors.length?'FAIL_OR_MISSING':'TRACE_CONFORMS_REVIEW_REQUIRED',errors});}
  }else for(const c of spec.cases){
   const entry={id:c.id,classification:owner[c.id]?'OWNER_DECISION_PENDING':runtime.has(c.id)?'RUNTIME_ADAPTER_REQUIRED':'NOT_RUN',reason:owner[c.id]||'Full scenario and variants require approved integrated candidate'};
-  if(mode==='--probe'&&bindings[c.id]){
-   let r;try{r=await require('./lib/rig').rig();entry.trace=await bindings[c.id](r);entry.errors=assess(c.id,entry.trace);entry.classification=entry.errors.length?'PROBE_FAIL':'PARTIAL_PROBE';}
+  if(mode==='--probe'&&bindings[c.id]&&!extra.deferred.includes(c.id)){
+   let r;try{r=await require('./lib/rig').rig();entry.trace=await bindings[c.id](r);entry.errors=assess(c.id,entry.trace); if(extra.bindings[c.id]){const t=entry.trace;if(t.result.thrown)entry.errors.push('application threw');if(t.raw.length===0&&c.expect.operations.length)entry.errors.push('missing mutation attempts');if(c.expect.current&&t.result.current!==true)entry.errors.push('expected current result');if(!c.expect.current&&t.result.current===true)entry.errors.push('unexpected current result');if(t.journal?.pending!==c.expect.pending)entry.errors.push('pending mismatch');if(!c.expect.operations.length&&t.raw.length)entry.errors.push('unexpected mutation');}entry.classification=entry.errors.length?'PROBE_FAIL':'PARTIAL_PROBE';}
    catch(e){entry.classification='PROBE_ERROR';entry.error=String(e.message);if(r)entry.setupTrace={events:r.events,raw:r.chart.S.raw,bridge:r.bridge.log};}finally{r?.close();}
    if(owner[c.id])entry.ownerDecision=owner[c.id];if(runtime.has(c.id))entry.runtimeAdapterRequired=true;
   }
