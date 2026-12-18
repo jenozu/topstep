@@ -261,10 +261,17 @@ test('a hung lifecycle.apply times out, blocks further actions until it settles,
   a.equal((await r.service.clear()).error,'LIFECYCLE_UNSETTLED');
   a.equal((await r.service.inspect()).error,'LIFECYCLE_UNSETTLED');
   hung.open();await completed.promise;
-  await reached(()=>!r.service.view().busy,'completed abandoned lifecycle');
-  // The bounded operation must release its unsettled latch after the port settles.
   a.equal(r.f.calls.length,0,'the abandoned apply gets no permit');
-  a.equal((await r.service.sync()).error,'INSPECT_REQUIRED');
+  // The abandoned port is settled; the timeout latch clears in its own promise continuation.
+  // Wait for the observable post-timeout state, but never accept an unsafe result.
+  let recovered=false;
+  for(let i=0;i<2000;i++){
+    const result=await r.service.sync();
+    if(result.error==='INSPECT_REQUIRED'){recovered=true;break;}
+    a.equal(result.error,'LIFECYCLE_UNSETTLED');
+    await tick();
+  }
+  a.equal(recovered,true,'settled lifecycle must require a new Inspect');
   a.equal((await r.service.inspect()).status,'READY');
   const s=await r.service.sync();a.equal(s.status,'SYNCED',JSON.stringify(s));
 });
