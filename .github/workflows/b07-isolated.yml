@@ -34,4 +34,4 @@ jobs:
         run: |
           git merge-base --is-ancestor 76e13ef1bc5519a73e92070c5c36c0845f0ac47a HEAD
           test "$(git -C "$RUNNER_TEMP/b07-producer" rev-parse HEAD)" = e8d8a266d093abe76b4a20da5f263b404dd74edb
-          sudo unshare --net -- env PATH="$PATH" B07_PYTHON="$(command -v python)" B07_PRODUCER_DIR="$RUNNER_TEMP/b07-producer/preparation/b06_a" node --test tests/b07/cross-language.test.cjs
+          sudo unshare --net -- env PATH="$PATH" B07_PYTHON="$(command -v python)" B07_PRODUCER_DIR="$RUNNER_TEMP/b07-producer/preparation/b06_a" node --test tests/b07/cross-language.test.cjs tests/b07/bounded.test.cjs
