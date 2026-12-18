@@ -29,7 +29,7 @@ function publication({time=T,sequence=1,session='session:1',contract='MNQH27',ro
   return {meta,payload:{version:1,source:'synthetic',contract,issuedAt:time,expiresAt:time+10000,lines},
     unavailable:[...missing,...(!structural?['support','resistance','liquidity']:[])],unsupported_zones:[],states,response:{at:time,expiresAt:time+10000}};
 }
-function setup(first=publication()){
+function setup(first=publication(),hooks={}){
   const user=['manual-a','manual-b'],m=new Map(user.map(id=>[id,null])),calls=[];
   let symbol=first.meta.contract,expected=first.meta,current=first.meta.issuedAt,serial=0,failure='',saved=null,held=false,failWrite=false;
   const chart={symbol:()=>symbol,getAllShapes:()=>[...m.keys()].map(id=>({id})),
@@ -44,7 +44,7 @@ function setup(first=publication()){
       if(failure==='createAfter')throw Error('partial');
       return id;
     },
-    removeEntity:async id=>{a.ok(!user.includes(id),'user removal forbidden');calls.push('remove');m.delete(id);if(failure==='removeAfter')throw Error('partial');}};
+    removeEntity:async id=>{a.ok(!user.includes(id),'user removal forbidden');calls.push('remove');m.delete(id);await hooks.afterRemove?.(id);if(failure==='removeAfter')throw Error('partial');}};
   const api={chartsCount:()=>1,activeChartIndex:()=>0,activeChart:()=>chart};
   const frame={id:'tradingview_mock',src:'blob:https://topstepx.com/mock',contentWindow:{document:{},tradingViewApi:api}};
   const w={location:{origin:'https://topstepx.com'},document:{querySelectorAll:()=>[frame]},crypto:webcrypto};w.top=w;

@@ -12,10 +12,10 @@ function rig(options={}){
     request++;a.equal(req.audience,p.identity.audience);a.equal(req.instance_id,p.identity.instance_id);
     return options.response?options.response(p,pub,req,request):p.current(pub,{nonce:req.request_nonce});
   };
-  const service=createManualSync({clock:()=>now,openMockPair:async()=>{paired++;return {mockOnly:true,expected:p.identity,verify:p.verify,exchange};},
+  const service=createManualSync({...options.timers,clock:()=>now,openMockPair:async()=>{paired++;return {mockOnly:true,expected:p.identity,verify:p.verify,exchange};},
     inspectChart:async()=>{const seen=chart;await options.inspect?.();return seen;},readJournal:async()=>{await options.journal?.();return null;},lifecycle:{
       apply:async x=>{if(options.apply)return options.apply(x,()=>applies++);await x.recheck();applies++;return {status:'SYNCED',current:true};},
-      clear:async()=>{if(options.clear)return options.clear();clears++;return {status:'CLEARED',ownershipVerified:true};}
+      clear:async x=>{if(options.clear)return options.clear(x,()=>clears++);clears++;return {status:'CLEARED',ownershipVerified:true};}
     }});
   return {service,p,pub,setNow:v=>now=v,setChart:v=>chart=v,counts:()=>({paired,request,applies,clears})};
 }
@@ -118,4 +118,50 @@ test('disconnect during Clear scope verification revokes that operation',async()
   const r=rig({inspect:()=>{if(block){entered.open();return held.promise;}}});
   await ready(r);block=true;const pending=r.service.clear();await entered.promise;
   r.service.disconnect();held.open();a.equal((await pending).error,'PAIRING_LOST');noMutation(r);
+});
+
+test('Clear timeout closes its permit before abandoned port resumes',async()=>{
+  const entered=gate(),release=gate(),done=gate();let fire,late;
+  const r=rig({timers:{setTimer:f=>{fire=f;return 1;},clearTimer:()=>{}},clear:async(x,mutate)=>{
+    entered.open();await release.promise;try{x.assert();mutate();}catch(e){late=e.message;}finally{done.open();}
+    return {status:'CLEARED',ownershipVerified:true};
+  }});
+  await ready(r);const pending=r.service.clear();await entered.promise;fire();
+  a.equal((await pending).error,'LIFECYCLE_TIMEOUT');a.equal(r.service.view().canClear,false);
+  release.open();await done.promise;a.equal(late,'PERMIT_CLOSED');noMutation(r);
+});
+
+test('disconnect after first Clear mutation prevents subsequent in-flight removal',async()=>{
+  const entered=gate(),release=gate();let late;
+  const r=rig({clear:async(x,mutate)=>{
+    x.assert();mutate();entered.open();await release.promise;
+    try{x.assert();mutate();}catch(e){late=e.message;return {status:'STOPPED'};}
+    return {status:'CLEARED',ownershipVerified:true};
+  }});
+  await ready(r);const pending=r.service.clear();await entered.promise;
+  a.equal(r.counts().clears,1);r.service.disconnect();release.open();
+  a.equal((await pending).error,'PAIRING_LOST');a.equal(late,'PAIRING_LOST');
+  a.equal(r.counts().clears,1);a.equal(r.counts().applies,0);
+});
+test('completed Clear cannot authorize a retained callback',async()=>{
+  let retained;
+  const r=rig({clear:async(x,mutate)=>{x.assert();mutate();retained=x.assert;return {status:'CLEARED',ownershipVerified:true};}});
+  await ready(r);a.equal((await r.service.clear()).status,'CLEARED');
+  a.throws(retained,/PERMIT_CLOSED/);a.equal(r.counts().clears,1);
+});
+
+for(const stage of ['inspect','exchange'])test('pre-apply hung '+stage+' times out and late completion cannot authorize mutation',async()=>{
+  const entered=gate(),release=gate();let fire,armed=false;
+  const hold=()=>{if(armed){entered.open();return release.promise;}};
+  const r=rig({timers:{setTimer:f=>{fire=f;return 1;},clearTimer:()=>{}},
+    inspect:stage==='inspect'?hold:undefined,
+    response:stage==='exchange'?async(p,pub,q)=>{await hold();return p.current(pub,{nonce:q.request_nonce});}:undefined});
+  await ready(r);armed=true;fire=null;
+  const pending=stage==='inspect'?r.service.inspect():r.service.sync();
+  await entered.promise;
+  a.equal(typeof fire,'function','pre-apply port must have a deadline');
+  fire();a.equal((await pending).error,'LIFECYCLE_TIMEOUT');
+  a.equal(r.service.view().canSync,false);a.equal(r.service.view().canClear,false);
+  release.open();await tick();await tick();noMutation(r);
+  a.equal(r.service.view().canSync,false);a.equal(r.service.view().canClear,false);
 });
