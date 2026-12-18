@@ -12,8 +12,9 @@ const {chromium}=require('playwright');
     await context.route('**/*',route=>{denied++;return route.abort('blockedbyclient');});
     await assert.rejects(page.goto('https://canary.invalid/',{timeout:5000}),/ERR_BLOCKED_BY_CLIENT/);
     assert.equal(denied,1);
-    await page.goto('data:text/html,synthetic');
-    assert.equal(await page.locator('body').innerText(),'synthetic');
+    const control=await context.newPage();
+    await control.goto('data:text/html,synthetic');
+    assert.equal(await control.locator('body').innerText(),'synthetic');
     console.log('B06 canary: kernel denial, browser denial and local synthetic control passed');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
