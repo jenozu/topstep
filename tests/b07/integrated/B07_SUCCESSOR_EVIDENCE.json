@@ -1,0 +1,82 @@
+{
+  "task": "B07 integrated safety-test adapter bindings",
+  "repository": "jenozu/topstep",
+  "branch": "qa/b07-adapter-bindings-successor",
+  "base": "42dc89c9e7eb081ba95ab27ad1b3aa40a00948df",
+  "implementationCommit": "bc5d19f4995ede6ad516dad409dbfab793323915",
+  "producerCandidate": "d64969a27bc726b88d56b6c8519c505745484380",
+  "tradeBrainOracle": "d0ed49af16b4f651b5986b01dddebb6463dfb469",
+  "topstepPriorAdapterHead": "9e7216a454c05ea55e10a0c9299ab5c22033d4be",
+  "tradeAlertsProducerCandidate": "d64969a27bc726b88d56b6c8519c505745484380",
+  "inventory": {
+    "scenarios": 54,
+    "variants": 130,
+    "bounded": 42,
+    "gated": 12,
+    "combinedCandidateFrozen": false
+  },
+  "changedFiles": [
+    "tests/b07/integrated/dynamic-f10-adapter.cjs",
+    "tests/b07/integrated/dynamic-rig.cjs",
+    "tests/b07/integrated/dynamic_bridge.py",
+    "tests/b07/integrated/B07_SUCCESSOR_EVIDENCE.json",
+    "tests/b07/integrated/B07_SUCCESSOR_HANDOFF.md",
+    "docs/B07_ADAPTER_BINDINGS_HANDOFF.md"
+  ],
+  "tests": [
+    {
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969 B07_PYTHON=/home/ubuntu/work/trade-assignment/b07-venv/bin/python node --test tests/b07/integrated/dynamic-smoke.test.cjs tests/b07/integrated/dynamic-bindings.test.cjs",
+      "result": "6 passed, 0 failed",
+      "observations": [
+        "F10 direct owner/loser trace passed: loser STOPPED/ANOTHER_ACTION, owner SYNCED, ownedCount 8.",
+        "F10 gated distinct-services trace passed: loser STOPPED/CURRENTNESS_CHECK_REQUIRED, owner SYNCED, loserMutations 0.",
+        "Four dynamic smoke tests passed: pairing/projection/sync/rechecks, expiry equality, invalidation, supersession."
+      ]
+    },
+    {
+      "command": "node --test tests/b07/integrated/prepare.test.cjs",
+      "result": "6 passed, 0 failed",
+      "observations": [
+        "54 source-anchored scenarios, 130 proposed variants, 42 bounded variants, and 12 gated variants remain enumerated.",
+        "Unfrozen combined_candidate remains fail-closed; no combined acceptance was executed."
+      ]
+    },
+    {
+      "command": "python3 -m py_compile tests/b07/integrated/dynamic_bridge.py; node --check tests/b07/integrated/dynamic-rig.cjs; node --check tests/b07/integrated/dynamic-f10-adapter.cjs",
+      "result": "all syntax checks passed"
+    }
+  ],
+  "historicalEvidenceReused": [
+    "171/171 isolated tests at the previously authorized pinned evidence commit",
+    "22/22 bounded cross-language tests at the previously authorized pinned evidence commit"
+  ],
+  "f10Boundary": {
+    "syntheticOnly": true,
+    "producerInstances": 2,
+    "sharedRuntimePublication": true,
+    "sharedChartJournalWriterLock": true,
+    "loserStatus": "STOPPED",
+    "loserDiagnosticObserved": "CURRENTNESS_CHECK_REQUIRED",
+    "loserMutationCount": 0,
+    "ownerStatus": "SYNCED",
+    "ownerOwnedLineCount": 8,
+    "acceptanceClassification": "RAW_OBSERVED_NOT_ACCEPTED"
+  },
+  "remainingGates": {
+    "unbound": ["P05", "P08", "A01", "A02", "A06", "A13", "A15", "T09", "T14", "F04", "F09"],
+    "reasons": {
+      "P05/P08": "Current B06 protocol/lifecycle seam does not expose authorized category-scoped hide/restore operations.",
+      "F04": "Current dynamic service does not expose the approved owned-remove fault-injection path.",
+      "F09": "Inspect can report RESTORE_REQUIRED, but no approved actual Restore operation is exposed.",
+      "A01/A02/A06/A13/A15/T09/T14": "Require owner-provided producer/consumer authority, provenance, parser, deadline, binding, sidecar, or restart-freeze seams absent from the exact paired candidate."
+    }
+  },
+  "status": "BLOCKED_NOT_ACCEPTANCE",
+  "safetyClaims": {
+    "productionCodeChanged": false,
+    "liveConnectivity": false,
+    "secretsOrProviderDataIncluded": false,
+    "mainMergeOrActivation": false,
+    "full54ScenarioAcceptance": false
+  }
+}

@@ -1,7 +1,36 @@
-# B07 adapter readiness — partial checkpoint
-Status: incomplete; no scenario acceptance. Repository jenozu/topstep, branch qa/b07-adapter-bindings, target integration/mvp1-synthetic. Implementation commit 580cc5f23b2d7fa2f90c54a19e66a9a09e7ebd1b; workflow commit f84f0b16f0109c4e994d5e61ede8d5350e6db1e9, pushed. Baseline 42dc89c9e7eb081ba95ab27ad1b3aa40a00948df; producer d64969a27bc726b88d56b6c8519c505745484380. Coordinator Trade Brain PR13 80a731164ac799b808597359efb0ee7b82a5b5cd.
-Changed files: tests/b07/integrated/dynamic-bindings.test.cjs; .github/workflows/b07-bindings.yml; this handoff.
-F10: actual paired manual service overlapping sync test, pauses owner at projection, invokes loser, asserts ANOTHER_ACTION and zero event delta, releases owner and checks independent drawing/journal/network observations. This is a focused test, not yet wired into gated-candidate.bind; not acceptance. Shared controller lock contention across distinct service instances remains unverified.
-CI: push workflow lookup for f84f0b16f0109c4e994d5e61ede8d5350e6db1e9 initially returned no runs. No new execution evidence yet. Preserve prior 4/4 run 50359149971 job 155356327467 at original exact pins; do not rerun merely for duplication.
-P05/P08: p04/b06c/lifecycle.js apply hardcodes cats; protocol.js exposes sync without category argument. B06 owner must expose authorized scoped category selection/restore. F09: protocol inspect rejects RESTORE_REQUIRED and exposes no Restore action; B06 owner seam required. F04 depends on actual owned removal path; inspect controller and producer unavailable-pair path before binding. A01 A02 A06 A13 A15 T09 T14 remain outstanding; inspect exact producer and consumer parser/signing interfaces, do not fabricate outcomes.
-Resume: retrieve focused workflow run/jobs/logs at workflow commit, fix demonstrated failures, persist sanitized evidence. Connect F10 to gated runner only after reconciling trace contract and separate writer ownership. Inspect remaining producer and consumer seams, implement eligible bindings and coordinate missing interfaces with B02/B06. No human decision required currently. Local DNS failed; connector writes succeeded. No product changes, live activation, main merge or full 54 scenario execution. Combined candidate remains unfrozen.
+# B07 adapter bindings — successor handoff
+
+**Status:** focused synthetic F10 adapter verification complete; combined integrated acceptance **BLOCKED / NOT EXECUTED**. No merge or live activation.
+
+Repository `jenozu/topstep`, branch `qa/b07-adapter-bindings-successor`, target `integration/mvp1-synthetic`. Successor implementation commit: `bc5d19f4995ede6ad516dad409dbfab793323915`. Base merge point: `42dc89c9e7eb081ba95ab27ad1b3aa40a00948df`. Exact producer candidate: `d64969a27bc726b88d56b6c8519c505745484380`. Trade Brain B07 oracle: `d0ed49af16b4f651b5986b01dddebb6463dfb469`. Prior Topstep adapter head: `9e7216a454c05ea55e10a0c9299ab5c22033d4be`.
+
+## Successor changes
+
+The existing F10 test-only adapter now uses two independent instances of the exact PR58 synthetic producer. The instances share the existing synthetic runtime publication, chart, journal, and writer-lock fixtures; actor-specific offer/pair/exchange routing is handled by the bridge and rig. No production code was modified.
+
+Changed implementation files:
+
+- `tests/b07/integrated/dynamic-f10-adapter.cjs`
+- `tests/b07/integrated/dynamic-rig.cjs`
+- `tests/b07/integrated/dynamic_bridge.py`
+
+Sanitized evidence and detailed coordinator instructions are in:
+
+- `tests/b07/integrated/B07_SUCCESSOR_EVIDENCE.json`
+- `tests/b07/integrated/B07_SUCCESSOR_HANDOFF.md`
+
+## Verification
+
+- Dynamic smoke and binding suite: **6/6 passed**.
+- Preparation suite: **6/6 passed**.
+- Syntax checks: Python bridge and modified JavaScript modules passed.
+- Inventory: 54 scenarios, 130 proposed variants, 42 bounded, 12 gated.
+- F10 direct trace: loser `STOPPED/ANOTHER_ACTION`; owner `SYNCED`; eight owned lines.
+- F10 gated distinct-service trace: loser `STOPPED/CURRENTNESS_CHECK_REQUIRED`; owner `SYNCED`; zero loser mutations. The adapter retains the stopped-state and zero-mutation safety assertions and records the actual protocol-layer diagnostic.
+- Previously authorized evidence reused: 171/171 isolated tests and 22/22 bounded cross-language tests.
+
+The preparation runner continues to refuse an unfrozen `combined_candidate:null`. No full combined application trace or acceptance claim is made.
+
+## Remaining owner dependencies
+
+P05/P08 require authorized category-scoped hide/restore seams. F04 requires an approved owned-remove fault-injection path. F09 requires an approved actual Restore operation after `RESTORE_REQUIRED`. A01/A02/A06/A13/A15/T09/T14 require producer/consumer authority, provenance, strict parser, immutable deadline, signed binding, sidecar, and restart-freeze seams that are absent from the exact paired candidate. Do not fabricate outcomes or weaken the fail-closed runner to bypass these dependencies.
