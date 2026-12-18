@@ -277,13 +277,13 @@ test('a hung lifecycle.apply times out, blocks further actions until it settles,
 });
 
 test('a timeout during a hung recheck mid-apply stops all later mutations',async()=>{
-  const hung=gate();let calls=null,entered=false;
-  const q=rig({during:n=>{if(n===3){calls=q.f.calls.length;entered=true;return hung.promise;}}});
+  const hung=gate(),completed=gate();let calls=null,entered=false;
+  const q=rig({during:n=>{if(n===3){calls=q.f.calls.length;entered=true;return hung.promise;}},port:async(x,real)=>{try{return await real.apply(x);}finally{completed.open();}}});
   await ready(q);const pending=q.service.sync();
   await reached(()=>entered,'third request after first mutation');
   a.equal(calls,1,'first mutation precedes the hung second recheck');
   q.fire();a.equal((await pending).error,'LIFECYCLE_TIMEOUT');
-  hung.open();await settle();
+  hung.open();await completed.promise;
   a.equal(q.f.calls.length,calls);a.notEqual(q.service.view().freshness,'fresh');
 });
 
@@ -391,10 +391,12 @@ test('S1 expiry in permit continuation cannot reach first mutation',async()=>{
   a.equal(armed,true);a.equal(out.status,'STOPPED');a.equal(r.f.calls.length,0);preserved(r.f);
 });
 
-test('disconnect revokes inspected scope and requires explicit reinspection before Clear',async()=>{
+test('disconnect revokes Sync but permits independently verified explicit Clear',async()=>{
   const r=rig();await synced(r);const calls=r.f.calls.length;
   r.service.disconnect();await settle();
-  a.equal(r.service.view().canClear,false);
-  a.equal((await r.service.clear()).error,'INSPECT_REQUIRED');
-  a.equal(r.f.calls.length,calls);preserved(r.f);
+  a.equal(r.service.view().canSync,false);
+  a.equal(r.f.calls.length,calls);
+  a.equal(r.service.view().canClear,true);
+  a.equal((await r.service.clear()).status,'CLEARED');
+  a.equal(r.f.journal().registry.entries.length,0);preserved(r.f);
 });
