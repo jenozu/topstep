@@ -1,0 +1,83 @@
+{
+  "kind": "actual hosted preparation tests; NOT combined application integration",
+  "task": "B07/P05",
+  "sourcePins": {
+    "tradeBrainPR13": "6ecc6d69d98f88526cb245e3ec823a5e2fc6f72b",
+    "tradeAlertsPR58": "c5d87b7bffb8d610151bed1fb06a027577942258",
+    "topstepPR10": "1e733144e268e3b80e0df4bb37c4e38604aa3e17",
+    "preservedPR9": "cc52deb0c702b7ffa9d5fbc44592f30f88c0518c",
+    "frozenSyntheticProducer": "e8d8a266d093abe76b4a20da5f263b404dd74edb",
+    "acceptedConsumerSuccessor": "8d07e14c028c3175448785a69c6ccfcef96327b3",
+    "independentOracle": "d0ed49af16b4f651b5986b01dddebb6463dfb469"
+  },
+  "candidateFreeze": {
+    "tradeAlerts": null,
+    "topstep": null,
+    "combinedCandidate": null
+  },
+  "checkout": {
+    "repository": "jenozu/topstep",
+    "branch": "qa/b07-combined-preparation",
+    "sha": "d141a4d6d8fa924c553f08de2b1cff8b4beb054f"
+  },
+  "hosted": {
+    "run": 50353909046,
+    "job": 155338062761,
+    "conclusion": "success",
+    "step": "Verify PR9 evidence ancestor and inspect complete variant plan",
+    "networkNamespace": "sudo unshare --net",
+    "actualTests": {
+      "executed": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "names": [
+        "all independent oracle cases have source-anchored explicit variants",
+        "all 12 adapter gates are explicitly assigned to existing owner seams",
+        "missing or non-synthetic owner adapter fails closed before any chart call",
+        "unknown or invented variant is refused even if an adapter is present",
+        "a constructed expected-value object never becomes observed acceptance",
+        "absence of frozen paired provenance and actual variants is never accepted"
+      ]
+    },
+    "variantInventory": {
+      "cases": 54,
+      "proposedVariants": 130,
+      "boundedBindings": 42,
+      "adapterGates": 12
+    },
+    "unfrozenNegativeControl": {
+      "observedError": "B07_NOT_FROZEN",
+      "exitCode": 2,
+      "expectedAndVerified": true
+    }
+  },
+  "existingExactCheckpointEvidence": {
+    "isolated": {
+      "run": 50339942383,
+      "job": 155289501163,
+      "checkout": "aea4c51a0a58b1c6f82a03998b37fcc6279e7ed8",
+      "passed": 171,
+      "failed": 0
+    },
+    "boundedCrossLanguage": {
+      "run": 50337836704,
+      "job": 155282193013,
+      "checkout": "ef3f46873531ea672f8901f3797a7aac83263aa1",
+      "passed": 22,
+      "failed": 0
+    }
+  },
+  "currentCombinedExecution": {
+    "variantsExecuted": 0,
+    "normalizedAccepted": 0,
+    "liveActivation": false
+  },
+  "limitations": [
+    "Variant list is a source-anchored proposed decomposition, not approved full acceptance coverage.",
+    "Twelve gated bindings only dispatch owner-supplied synthetic actions; no owner runtime seam or combined pair frozen.",
+    "B02/B06 exact combined source/protocol/vector hashes not yet frozen; no actual 54-scenario run.",
+    "Existing 171 and 22 historical tests are NOT 171 or 22 currently executed integrated variant tests.",
+    "Independent cryptographic permits and complete raw traces still required for variant conformance."
+  ]
+}

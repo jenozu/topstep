@@ -337,3 +337,34 @@ test('[P07][F16] explicit clear removes only owned lines; afterwards exact origi
   r.f.m.set('manual-c',null);r.f.user.push('manual-c');// user adds a drawing after clear
   const again=await r.controller.clear({ownerInitiated:true});a.notEqual(again.status,'SYNCED');a.ok(r.f.m.has('manual-c'));preserved(r.f);
 });
+
+
+/* Additional isolated B07 coverage. Legacy in-process consumer only, not B06 integration. */
+test('[P08] explicit category restore creates only the two hidden London lines',async()=>{
+ const r=rig();await ready(r);await ok(r,publication());
+ await ok(r,publication(),{categories:cats.filter(c=>c!=='london')});
+ const before=owned(r),n=r.f.calls.length;
+ r.setNow(T+1000);const out=await ok(r,publication({time:T+1000,sequence:2}),{event:2});
+ a.equal(out.counts.created,2);a.deepEqual(r.f.calls.slice(n),['create','create']);
+ a.ok(before.every(id=>owned(r).includes(id)));a.equal(owned(r).length,11);idSet(r);
+});
+test('[T09] signed missing or inconsistent readiness cannot authorize drawing',async()=>{
+ for(const over of [{readiness:null},{readiness:'historical'},{readiness:'context_ready_analysis_pending'}]){
+  const r=rig();await ready(r);await refused(r,sync(r,publication(),{over}));
+ }
+ // This checks the consumer readiness boundary, not the producer sidecar or presentation.
+});
+test('[A02] unsigned reconstructed publication cannot authorize drawing',async()=>{
+ const r=rig();await ready(r);const n=r.consumer.requestNonce();
+ const e=r.prod.current(publication(),{nonce:n});delete e.signature;
+ await refused(r,r.consumer.sync(e,{ownerInitiated:true}));
+});
+test('[A15] signed wrong exact session and contract cannot authorize drawing',async()=>{
+ for(const p of [publication({session:'session:other'}),publication({contract:'MNQU27'})]){
+  const r=rig();await ready(r);await refused(r,sync(r,p),'EXACT_IDENTITY_MISMATCH');
+ }
+});
+test('[A13] response deadline cannot exceed original publication bound',async()=>{
+ const r=rig();await ready(r);const p=publication();p.response.expiresAt=T+10001;
+ await refused(r,sync(r,p),'RESPONSE_EXTENDS_ORIGINAL');
+});

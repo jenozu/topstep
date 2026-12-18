@@ -1,0 +1,33 @@
+name: B07 combined QA preparation (no application execution)
+on:
+  push:
+    branches: [qa/b07-combined-preparation]
+    paths:
+      - 'tests/b07/integrated/**'
+      - '.github/workflows/b07-combined-prep.yml'
+permissions:
+  contents: read
+jobs:
+  prepare-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Verify PR9 evidence ancestor and inspect complete variant plan
+        run: |
+          git merge-base --is-ancestor cc52deb0c702b7ffa9d5fbc44592f30f88c0518c HEAD
+          sudo unshare --net -- env PATH="$PATH" bash -euc '
+            node --test --test-reporter=tap tests/b07/integrated/prepare.test.cjs
+            node tests/b07/integrated/run-prep.cjs --inventory
+            printf "%s\n" "{\"combined_candidate\":null}" > /tmp/b07-unfrozen.json
+            rc=0
+            node tests/b07/integrated/run-prep.cjs --preflight /tmp/b07-unfrozen.json || rc=$?
+            test "$rc" = 2
+            echo "B07_UNFROZEN_PAIR_NEGATIVE_CONTROL: exit 2 as required"
+          '

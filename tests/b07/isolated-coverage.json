@@ -1,0 +1,90 @@
+[
+  {
+    "id": "P05",
+    "isolatedTests": [
+      "[P05][P06] category hide and unavailable pair remove only owned drawings"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "P08",
+    "isolatedTests": [
+      "[P08] explicit category restore creates only the two hidden London lines"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "A01",
+    "isolatedTests": [
+      "[A01][A02] historical report: historical purpose, relabelled-as-current old report and fresh-time replay are rejected"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "A02",
+    "isolatedTests": [
+      "[A01][A02] historical report: historical purpose, relabelled-as-current old report and fresh-time replay are rejected",
+      "[A02] unsigned reconstructed publication cannot authorize drawing"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "A06",
+    "isolatedTests": [
+      "[A06] malformed envelopes each independently rejected (unknown version/field, non-finite price, depth)"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "A13",
+    "isolatedTests": [
+      "[T05][A13] missing deadline, future issue and extended-lease restatement of same snapshot rejected",
+      "[A13] response deadline cannot exceed original publication bound"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "A15",
+    "isolatedTests": [
+      "[A15] envelope bound to another nonce/request or instance is rejected",
+      "[A15] signed wrong exact session and contract cannot authorize drawing"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "T09",
+    "isolatedTests": [
+      "[T09] signed missing or inconsistent readiness cannot authorize drawing"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "T14",
+    "isolatedTests": [
+      "[T14] final completed level changed after restart must not be accepted as current",
+      "[T14] same-instance final-level change is rejected (in-memory guard positive control)"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "F04",
+    "isolatedTests": [
+      "[F04] first owned removal takes effect then throws: no later removal"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "F09",
+    "isolatedTests": [
+      "[F08][F09] reload after crash: signed sync requires explicit restore; restore with fresh publication does not adopt old IDs"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  },
+  {
+    "id": "F10",
+    "isolatedTests": [
+      "[F10] two concurrent owner syncs: exactly one writer mutates; loser never mutates"
+    ],
+    "integrated": "BLOCKED_B06_ACCEPTANCE"
+  }
+]

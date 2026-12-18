@@ -1,0 +1,26 @@
+{
+  "kind": "static inventory and dependency reconciliation, not application execution",
+  "checkpoint": "86e1b16ac4cecd09c1b1f910492d5beb10151ad5",
+  "registered": 54,
+  "authoredBounded": 42,
+  "adapterGated": 12,
+  "uniqueIds": 54,
+  "exactMatrixMatch": true,
+  "executed": 0,
+  "passed": 0,
+  "failed": 0,
+  "dependencyBlocked": 54,
+  "normalizedApplicationTraces": 0,
+  "dependency": {
+    "pr": 8,
+    "observedHead": "2d6e9cf58d3bdeeb7c2d12898c00fda7036c301d",
+    "mergeBase": "10608353fdf1d9b48dd64af859c7164e2db49288",
+    "comparison": "diverged",
+    "b07Ahead": 7,
+    "b07Behind": 16,
+    "hostedRunsAtInspection": 0,
+    "approved": false
+  },
+  "coordinationComment": 7829324174,
+  "localExecutionBlocker": "No mounted checkout; git ls-remote failed DNS resolution; Node 22.16.0 available."
+}
