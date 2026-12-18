@@ -42,7 +42,9 @@ test('published Python and consumer vectors have exact shared Git blob and signe
     a.throws(()=>validateHeader({...env,publication_event_seq:env.publication_event_seq+1},
       {now:e.now,expected:key.expected,nonce:env.request_nonce,verify:key.verify,watermark:null}),/SIGNATURE_INVALID/);
   }
-  a.equal(crypto.createHash('sha1').update(fs.readFileSync(path.join(__dirname,'fixtures','b06-contract-vectors.json'))).digest('hex'),
+  const raw=fs.readFileSync(path.join(__dirname,'fixtures','b06-contract-vectors.json'));
+  // Git's blob hash includes the length-prefixed object header, not raw SHA-1.
+  a.equal(crypto.createHash('sha1').update(Buffer.from('blob '+raw.length+'\\0')).update(raw).digest('hex'),
     'e0d9df192a4bc4db7d1f52fdc1d3ab63226a1f45');
 });
 test('authenticated fixture pair verifies signed provenance and refuses forged transcript',()=>{
@@ -52,14 +54,26 @@ test('authenticated fixture pair verifies signed provenance and refuses forged t
     signedTranscript:{...v.pairing.signed_transcript,audience:'chrome-extension://'+'b'.repeat(32)},
     exchangeWire:async()=>envelopes.get('context')}),/PAIRING_AUTH/);
 });
-test('initial signed projection and per-mutation authenticated currentness are required before writes',async()=>{
-  const r=rig((q,n)=>{const body=n===1?'context':'currentness';return {...clone(envelopes.get(body)),request_nonce:q.nonce};});
-  // A modified nonce invalidates its signature; fixture vectors cannot impersonate the
-  // dynamic producer. We must not claim this construction as a valid signed response.
+test('signed Python projection authorizes one checked mutation; signed supersession blocks subsequent writes',async()=>{
+  const r=rig((q,n)=>{
+    if(n===2)r.setNow(T+10);
+    const name=['context','currentness','superseded'][n-1];
+    a.ok(name,'unexpected extra authenticated request');
+    const signed=clone(envelopes.get(name));
+    // The Python vector was signed over its original request nonce, not a
+    // forged or re-signed JS envelope. Exact auth bytes are checked separately.
+    a.equal(q.nonce,signed.request_nonce);
+    return signed;
+  });
   a.equal((await r.service.pair()).status,'PAIRED');
   a.equal((await r.service.inspect()).status,'READY');
-  const out=await r.service.sync();a.equal(out.status,'STOPPED');
-  a.equal(out.error,'SIGNATURE_INVALID');a.equal(r.f.calls.length,0);preserved(r.f);
+  const out=await r.service.sync();
+  a.equal(out.status,'STOPPED');a.equal(out.error,'PRODUCER_SUPERSEDED');
+  a.equal(r.calls.length,3,'projection, one permit, then superseded recheck');
+  a.equal(r.f.calls.filter(x=>x==='create').length,1,'only the authenticated first mutation');
+  a.equal(r.f.calls.filter(x=>x==='remove').length,0,'no automatic Clear');
+  a.equal(r.f.journal().pending!==null,true,'partial mutation requires explicit recovery');
+  preserved(r.f);
 });
 test('in-process wire errors and historical/report responses never authorize drawing',async()=>{
   for(const response of [v.error.value,{schema_version:2,purpose:'historical_report'},
