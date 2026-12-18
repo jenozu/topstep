@@ -5,7 +5,7 @@
 ## Ownership and checkpoints
 
 - Task: B06 / MVP1 Combined Consumer Integration (existing consumer only).
-- Repository: `jenozu/topstep`; isolated development branch: `feat/b06-combined-consumer-v2`; draft PR targets `integration/mvp1-synthetic` (PR number recorded in GitHub PR once opened).
+- Repository: `jenozu/topstep`; isolated development branch: `feat/b06-combined-consumer-v2`; draft PR targets `integration/mvp1-synthetic` draft PR **#12** https://github.com/jenozu/topstep/pull/12 (OPEN, unmerged).
 - Exact base: `1e733144e268e3b80e0df4bb37c4e38604aa3e17`; first parent: accepted consumer `8d07e14c028c3175448785a69c6ccfcef96327b3`. No changes to `createManualSync`, chart controller, lifecycle, restart journal, browser manifest, extension or production code.
 - **Exact executed implementation pin:** `0b665811a5cbf65944a7b2a59772462dac199eae`.
 - Trade Alerts combined coordination branch: PR58 `integration/mvp1-synthetic` @ `c5d87b7bffb8d610151bed1fb06a027577942258` (pin-only, not a signed runtime seam). B02 accepted synthetic runtime dependency: `663ac523c49615f391dcf15cf71307d51e0a98a2`; standalone Python B06-A producer: `e8d8a266d093abe76b4a20da5f263b404dd74edb`.
