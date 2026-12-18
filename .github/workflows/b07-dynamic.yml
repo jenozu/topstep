@@ -25,7 +25,7 @@ jobs:
           git merge-base --is-ancestor e819791bfb548d65f0d7c8237b5c549d07e8bbfe HEAD
           git merge-base --is-ancestor cc52deb0c702b7ffa9d5fbc44592f30f88c0518c HEAD
           git clone --no-checkout https://github.com/jenozu/trade-alerts.git "$RUNNER_TEMP/b07-producer"
-          git -C "$RUNNER_TEMP/b07-producer" checkout --detach 16e78a54298227aa43c20a68dead6935ef7e2f31
+          git -C "$RUNNER_TEMP/b07-producer" checkout --detach 2e248c5c83221908a031fa5086bbde44907d63f7
           git -C "$RUNNER_TEMP/b07-producer" rev-parse HEAD
           git rev-parse HEAD
           cd "$RUNNER_TEMP/b07-producer"
