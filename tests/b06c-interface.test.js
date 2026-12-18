@@ -7,7 +7,7 @@ const {producer,publication}=require('./fixtures/b06-envelopes');
 const {T}=require('./fixtures/p04-fixtures');
 function rig(options={}){
   const p=producer(),pub=publication({structural:false});
-  let now=T,chart={status:'READY',verified:true,identity:pub.meta,generation:'generation-1',chartId:'chart-1'},paired=0,request=0,applies=0,clears=0;
+  let now=T,chart={status:'READY',verified:true,identity:pub.meta,generation:'generation-1',chartId:'chart-1'},paired=0,request=0,applies=0,hides=0,restores=0,clears=0;
   const exchange=async req=>{
     request++;a.equal(req.audience,p.identity.audience);a.equal(req.instance_id,p.identity.instance_id);
     return options.response?options.response(p,pub,req,request):p.current(pub,{nonce:req.request_nonce});
@@ -15,9 +15,11 @@ function rig(options={}){
   const service=createManualSync({...options.timers,clock:()=>now,openMockPair:async()=>{paired++;return {mockOnly:true,expected:p.identity,verify:p.verify,exchange};},
     inspectChart:async()=>{const seen=chart;await options.inspect?.();return seen;},readJournal:async()=>{await options.journal?.();return null;},lifecycle:{
       apply:async x=>{if(options.apply)return options.apply(x,()=>applies++);await x.recheck();applies++;return {status:'SYNCED',current:true};},
+      hide:async x=>{await x.recheck();hides++;return {status:'SYNCED',current:true};},
+      restore:async x=>{await x.recheck();restores++;return {status:'SYNCED',current:true};},
       clear:async x=>{if(options.clear)return options.clear(x,()=>clears++);clears++;return {status:'CLEARED',ownershipVerified:true};}
     }});
-  return {service,p,pub,setNow:v=>now=v,setChart:v=>chart=v,counts:()=>({paired,request,applies,clears})};
+  return {service,p,pub,setNow:v=>now=v,setChart:v=>chart=v,counts:()=>({paired,request,applies,hides,restores,clears})};
 }
 async function ready(r){a.equal((await r.service.pair()).status,'PAIRED');a.equal((await r.service.inspect()).status,'READY');}
 const noMutation=r=>{a.equal(r.counts().applies,0);a.equal(r.counts().clears,0);};
@@ -27,6 +29,13 @@ test('explicit pair, inspect, sync; validated partial session context with final
   const v=r.service.view();a.equal(v.freshness,'fresh');a.equal(v.snapshot.partialContext,true);a.equal(v.snapshot.levels.length,8);
   a.ok(v.snapshot.levels.some(x=>x.state==='final'));a.ok(v.snapshot.levels.some(x=>x.state==='developing'));
   a.ok(v.snapshot.levels.every(x=>!Object.hasOwn(x,'price')));a.equal(v.chart.contract,'MNQH27');
+});
+test('explicit category and recovery options route to dedicated lifecycle ports',async()=>{
+  const r=rig();await ready(r);
+  a.equal((await r.service.sync({categories:['london']})).status,'SYNCED');
+  a.equal(r.counts().hides,1);a.equal(r.counts().applies,0);a.equal(r.counts().restores,0);
+  a.equal((await r.service.sync({recovery:true})).status,'SYNCED');
+  a.equal(r.counts().restores,1);a.equal(r.counts().applies,0);
 });
 test('unpaired and uninspected stop, no requests or writes',async()=>{const r=rig();a.equal((await r.service.sync()).error,'PAIRING_REQUIRED');await r.service.pair();a.equal((await r.service.sync()).error,'INSPECT_REQUIRED');a.equal(r.counts().request,0);noMutation(r);});
 test('expiry and disconnect only mark stale; explicit Clear is independent',async()=>{const r=rig();await ready(r);await r.service.sync();r.setNow(T+10000);a.equal(r.service.view().freshness,'stale');r.service.disconnect();a.equal(r.counts().clears,0);a.equal((await r.service.clear()).status,'CLEARED');a.equal(r.counts().clears,1);});

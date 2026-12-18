@@ -128,7 +128,16 @@ async function runP04Mock(wire, winArg, clock, guard) {
       check(Array.isArray(req.finalProof)&&req.finalProof.length<=100,'INVALID_FINAL_PROOF');
       for(const f of req.finalProof){
         const e=entries.find(x=>x.id===f.id);
-        check(keys(f,'id price')&&e&&price(f.price)&&read(e).price===f.price,'FINAL_CONSISTENCY_UNPROVEN');
+        if(e){
+          check(keys(f,'id price')&&price(f.price)&&read(e).price===f.price,'FINAL_CONSISTENCY_UNPROVEN');
+        }else{
+          // Explicit Restore on a new chart generation cannot read the old entity.
+          // The controller has already matched this final ID/price against its
+          // metadata-only journal; bind the remaining proof to the fresh signed
+          // payload rather than accepting a missing or invented final.
+          const fresh=desired.find(d=>d.id===f.id);
+          check(req.mode==='restore'&&keys(f,'id price')&&price(f.price)&&fresh&&fresh.price===f.price,'FINAL_CONSISTENCY_UNPROVEN');
+        }
       }
     }
     const counts={created:0,updated:0,removed:0,unchanged:0};
