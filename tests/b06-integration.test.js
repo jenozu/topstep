@@ -26,7 +26,7 @@ const settle=async()=>{for(let i=0;i<20;i++)await tick();};
  * replace the lifecycle apply; `hooks.during(n)` runs while request n is in flight. */
 function rig(hooks={}){
   const pub=publication({structural:false});
-  const f=setup(pub);let now=T,identity=pub.meta,generation='generation-1',n=0,timer=null;
+  const f=setup(pub,{afterRemove:hooks.afterRemove});let now=T,identity=pub.meta,generation='generation-1',n=0,timer=null;
   const producers={};
   const make=instance=>producers[instance]??=producer({...PRODUCER,instance_id:instance});
   let instance=PRODUCER.instance_id;
@@ -399,4 +399,16 @@ test('disconnect revokes Sync but permits independently verified explicit Clear'
   a.equal(r.service.view().canClear,true);
   a.equal((await r.service.clear()).status,'CLEARED');
   a.equal(r.f.journal().registry.entries.length,0);preserved(r.f);
+});
+
+test('wired Clear disconnect during first actual mock removal preserves protected IDs and stops later removals',async()=>{
+  const entered=gate(),release=gate();let count=0;
+  const r=rig({afterRemove:async()=>{if(++count===1){entered.open();await release.promise;}}});
+  await synced(r);const before=[...r.f.m.keys()].sort();
+  const pending=r.service.clear();await entered.promise;
+  r.service.disconnect();release.open();
+  a.equal((await pending).status,'STOPPED');
+  a.equal(count,1);a.equal(r.f.calls.filter(c=>c==='remove').length,1);
+  a.deepEqual([...r.f.m.keys()].filter(id=>r.f.user.includes(id)).sort(),[...r.f.user].sort());
+  a.equal(r.f.m.size,before.length-1);a.ok(r.f.journal().pending);preserved(r.f);
 });
