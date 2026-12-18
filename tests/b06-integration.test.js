@@ -390,3 +390,11 @@ test('S1 expiry in permit continuation cannot reach first mutation',async()=>{
   await ready(r);const out=await r.service.sync();
   a.equal(armed,true);a.equal(out.status,'STOPPED');a.equal(r.f.calls.length,0);preserved(r.f);
 });
+
+test('disconnect revokes inspected scope and requires explicit reinspection before Clear',async()=>{
+  const r=rig();await synced(r);const calls=r.f.calls.length;
+  r.service.disconnect();await settle();
+  a.equal(r.service.view().canClear,false);
+  a.equal((await r.service.clear()).error,'INSPECT_REQUIRED');
+  a.equal(r.f.calls.length,calls);preserved(r.f);
+});
