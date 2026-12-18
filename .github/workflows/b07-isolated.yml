@@ -11,7 +11,7 @@ permissions:
 jobs:
   isolated:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -19,9 +19,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Inventory and isolated safety tests without network
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Fetch pinned public synthetic producer
         run: |
-          sudo unshare --net -- bash -euc '
-            node tests/b07/check-inventory.cjs
-            node --test --test-reporter=tap tests/b07-safety.test.js
-          '
+          git clone --no-checkout https://github.com/jenozu/trade-alerts.git "$RUNNER_TEMP/b07-producer"
+          git -C "$RUNNER_TEMP/b07-producer" checkout --detach e8d8a266d093abe76b4a20da5f263b404dd74edb
+          python -m pip install -r "$RUNNER_TEMP/b07-producer/preparation/b06_a/requirements.txt"
+      - name: Inventory and isolated safety tests
+        run: sudo unshare --net -- bash -euc 'node tests/b07/check-inventory.cjs; node --test tests/b07-safety.test.js'
+      - name: Cross-language synthetic integration
+        run: |
+          git merge-base --is-ancestor 76e13ef1bc5519a73e92070c5c36c0845f0ac47a HEAD || test "$(git show -s --format=%P HEAD | cut -d" " -f2)" = 76e13ef1bc5519a73e92070c5c36c0845f0ac47a
+          test "$(git -C "$RUNNER_TEMP/b07-producer" rev-parse HEAD)" = e8d8a266d093abe76b4a20da5f263b404dd74edb
+          sudo unshare --net -- env PATH="$PATH" B07_PYTHON="$(command -v python)" B07_PRODUCER_DIR="$RUNNER_TEMP/b07-producer/preparation/b06_a" node --test tests/b07/cross-language.test.cjs

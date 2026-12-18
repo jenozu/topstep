@@ -132,7 +132,7 @@ async function runP04Mock(wire, winArg, clock, guard) {
       }
     }
     const counts={created:0,updated:0,removed:0,unchanged:0};
-    const tick=()=>{exact();if(req.mode!=='clear'){check(guard===undefined||guard()===true,'AUTHORITY_CHANGED');fresh(req.payload);}};
+    const tick=()=>{exact();check(guard===undefined||guard()===true,'AUTHORITY_CHANGED');if(req.mode!=='clear')fresh(req.payload);};
     // Validate all inputs and verify all ownership before any mutation. Fail immediately
     // on any unexpected delta, leaving the extension's durable pending journal intact.
     for(const d of desired){
@@ -166,8 +166,8 @@ async function runP04Mock(wire, winArg, clock, guard) {
     }
     for(const e of [...entries]){
       if(desired.some(d=>d.id===e.id))continue;
-      tick();read(e);attempted=true;
-      await locate().chart.removeEntity(e.entity);
+      tick();read(e);const target=locate().chart;tick();attempted=true;
+      await target.removeEntity(e.entity);
       expected=expected.filter(x=>x!==e.entity);exact();
       entries=entries.filter(x=>x!==e);counts.removed++;
     }

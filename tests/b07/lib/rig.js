@@ -11,7 +11,7 @@ const {randomBytes}=require('node:crypto');
 const spec=require('../oracle/scenarios.json');
 async function rig(){
  const bridge=new Bridge(), pub=build({structural:true});let wall=T,mono=0,identity=identityOf(pub.meta),transform=null,route=null;
- const events=[],secret=Buffer.alloc(32,71),audience='extension:b07-synthetic', startNet=net.external+net.listeners;
+ const events=[],secret=Buffer.alloc(32,71),audience='chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', startNet=net.external+net.listeners;
  const chart=makeChart({protectedSpec:spec.protectedDrawings,observe:e=>events.push({type:'mutation',...e,wall,pending:store.saved?.pending??null})});
  const store=makeStore({leak:s=>Object.values(BASE_PRICE).some(p=>new RegExp('[: ,]'+p+'[,} ]').test(s))||s.includes(secret.toString('hex'))||/"(?:payload|authKey|secret|price)"\s*:/.test(s)});
  const originalWrite=store.store.write;store.store.write=async j=>{events.push({type:'journal-attempt',pending:j.pending});await originalWrite(j);events.push({type:'journal-written',pending:j.pending});};
