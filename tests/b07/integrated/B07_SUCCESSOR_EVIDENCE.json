@@ -3,11 +3,14 @@
   "repository": "jenozu/topstep",
   "branch": "qa/b07-adapter-bindings-successor",
   "base": "42dc89c9e7eb081ba95ab27ad1b3aa40a00948df",
-  "implementationCommit": "bc5d19f4995ede6ad516dad409dbfab793323915",
+  "implementationCommit": "fd0b2364d499e1c89b05788945508207c7d6de1e",
+  "priorImplementationCommit": "bc5d19f4995ede6ad516dad409dbfab793323915",
+  "preservedEvidenceCommit": "ae8d09df07bf026169fd1ef12abcd052e93d090a",
   "producerCandidate": "d64969a27bc726b88d56b6c8519c505745484380",
+  "tradeBrainPR13Updated": "0880f05feb8dac2762570e983df46ca8b836dcb9",
   "tradeBrainOracle": "d0ed49af16b4f651b5986b01dddebb6463dfb469",
+  "topstepConsumerBaseline": "42dc89c9e7eb081ba95ab27ad1b3aa40a00948df",
   "topstepPriorAdapterHead": "9e7216a454c05ea55e10a0c9299ab5c22033d4be",
-  "tradeAlertsProducerCandidate": "d64969a27bc726b88d56b6c8519c505745484380",
   "inventory": {
     "scenarios": 54,
     "variants": 130,
@@ -16,64 +19,127 @@
     "combinedCandidateFrozen": false
   },
   "changedFiles": [
+    "tests/b07/integrated/b07-a-bindings.cjs",
+    "tests/b07/integrated/b07-a-runtime-bindings.py",
+    "tests/b07/integrated/b07-c-boundary-probes.cjs",
+    "tests/b07/integrated/b07-c-raw-parser.py",
     "tests/b07/integrated/dynamic-f10-adapter.cjs",
     "tests/b07/integrated/dynamic-rig.cjs",
-    "tests/b07/integrated/dynamic_bridge.py",
+    "tests/b07/integrated/raw-evidence/focused-rerun.log",
     "tests/b07/integrated/B07_SUCCESSOR_EVIDENCE.json",
     "tests/b07/integrated/B07_SUCCESSOR_HANDOFF.md",
     "docs/B07_ADAPTER_BINDINGS_HANDOFF.md"
   ],
-  "tests": [
+  "focusedTests": [
     {
-      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969 B07_PYTHON=/home/ubuntu/work/trade-assignment/b07-venv/bin/python node --test tests/b07/integrated/dynamic-smoke.test.cjs tests/b07/integrated/dynamic-bindings.test.cjs",
-      "result": "6 passed, 0 failed",
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969a B07_PYTHON=/home/ubuntu/work/trade-assignment/b07-venv/bin/python node --test tests/b07/integrated/dynamic-bindings.test.cjs",
+      "result": "2 passed, 0 failed",
       "observations": [
-        "F10 direct owner/loser trace passed: loser STOPPED/ANOTHER_ACTION, owner SYNCED, ownedCount 8.",
-        "F10 gated distinct-services trace passed: loser STOPPED/CURRENTNESS_CHECK_REQUIRED, owner SYNCED, loserMutations 0.",
-        "Four dynamic smoke tests passed: pairing/projection/sync/rechecks, expiry equality, invalidation, supersession."
+        "F10 direct: loser STOPPED/ANOTHER_ACTION, owner SYNCED, ownedCount 8.",
+        "F10 gated: loser STOPPED/CURRENTNESS_CHECK_REQUIRED, owner SYNCED, loserMutations 0."
       ]
     },
     {
-      "command": "node --test tests/b07/integrated/prepare.test.cjs",
-      "result": "6 passed, 0 failed",
+      "command": "node inline runner requiring tests/b07/integrated/b07-a-bindings.cjs",
+      "result": "19/19 observed; boundary_gaps=1",
       "observations": [
-        "54 source-anchored scenarios, 130 proposed variants, 42 bounded variants, and 12 gated variants remain enumerated.",
-        "Unfrozen combined_candidate remains fail-closed; no combined acceptance was executed."
+        "A01: all three STOPPED with zero calls; UNKNOWN_SCHEMA_OR_PURPOSE, EXPIRED_RESPONSE, SERVER_LEASE_EXPIRED.",
+        "A02: all three STOPPED with zero calls; EXPIRED_RESPONSE, INVALID_ENVELOPE_FIELDS, SIGNATURE_INVALID.",
+        "A13: all four STOPPED with zero calls; PAYLOAD_EXPIRY_NOT_ORIGINAL, ORIGINAL_EXPIRY_MISMATCH, ORIGINAL_EXPIRY_MISMATCH, PROVIDER_EXPIRED.",
+        "A15: all five STOPPED with zero calls; SIGNATURE_INVALID, EXACT_IDENTITY_MISMATCH, EXACT_IDENTITY_MISMATCH, AUDIENCE_MISMATCH, NONCE_MISMATCH.",
+        "T09 missing_sidecar and mismatched_sidecar STOPPED/CONTEXT_NOT_ELIGIBLE; unverified_coverage STOPPED/READINESS_INCONSISTENT.",
+        "T09 historical_analysis_visible synced and created 11 lines: RAW_OBSERVED_BOUNDARY_GAP, not accepted as a pass."
       ]
     },
     {
-      "command": "python3 -m py_compile tests/b07/integrated/dynamic_bridge.py; node --check tests/b07/integrated/dynamic-rig.cjs; node --check tests/b07/integrated/dynamic-f10-adapter.cjs",
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969a /home/ubuntu/work/trade-assignment/b07-venv/bin/python tests/b07/integrated/b07-a-runtime-bindings.py",
+      "result": "3 passed, 0 failed",
+      "observations": [
+        "A01 historical/relabelled current rejected.",
+        "A02 reconstructed/retimestamped context rejected.",
+        "T09 missing/inconsistent sidecar rejected; inconsistent coverage code observed as COVERAGE."
+      ]
+    },
+    {
+      "command": "node inline runner requiring tests/b07/integrated/b07-c-boundary-probes.cjs",
+      "result": "1 observed fail-closed boundary",
+      "observation": "T14.changed_final_value_after_restart => STOPPED/FINAL_CONSISTENCY_UNPROVEN, callsDelta 0, pending false."
+    },
+    {
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969a /home/ubuntu/work/trade-assignment/b07-venv/bin/python tests/b07/integrated/b07-c-raw-parser.py",
+      "result": "3 passed, 0 failed",
+      "observations": [
+        "Duplicate keys rejected as DUPLICATE_KEY.",
+        "Excessive depth and oversized bytes rejected as DEPTH and SIZE.",
+        "Nonfinite number and noncanonical JSON rejected as NUMBER and NONCANONICAL_REQUEST."
+      ]
+    },
+    {
+      "command": "node --check focused JavaScript files; python3 -m py_compile focused Python files and dynamic_bridge.py",
       "result": "all syntax checks passed"
     }
-  ],
-  "historicalEvidenceReused": [
-    "171/171 isolated tests at the previously authorized pinned evidence commit",
-    "22/22 bounded cross-language tests at the previously authorized pinned evidence commit"
   ],
   "f10Boundary": {
     "syntheticOnly": true,
     "producerInstances": 2,
     "sharedRuntimePublication": true,
     "sharedChartJournalWriterLock": true,
+    "lockEvents": [
+      "candidate inspect granted",
+      "loser inspect granted",
+      "candidate sync lock granted",
+      "loser sync lock denied (granted:false)"
+    ],
+    "loserState": {"freshness": "unavailable", "current": false, "pending": false},
+    "ownerState": {"freshness": "fresh", "current": true, "pending": false},
     "loserStatus": "STOPPED",
-    "loserDiagnosticObserved": "CURRENTNESS_CHECK_REQUIRED",
+    "underlyingOrOuterDiagnosticObserved": "CURRENTNESS_CHECK_REQUIRED",
     "loserMutationCount": 0,
+    "networkAttempts": 0,
+    "sensitiveWrites": 0,
     "ownerStatus": "SYNCED",
     "ownerOwnedLineCount": 8,
     "acceptanceClassification": "RAW_OBSERVED_NOT_ACCEPTED"
   },
+  "rawEvidence": {
+    "path": "tests/b07/integrated/raw-evidence/focused-rerun.log",
+    "sha256": "bf5fceee3c258419f247f06ed1711e61d74759166647cb816a30046764e50c44",
+    "containsSecrets": false
+  },
+  "executionProvenance": {
+    "focusedDynamic6of6": {
+      "environment": "local cloud sandbox",
+      "commit": "fd0b2364d499e1c89b05788945508207c7d6de1e",
+      "result": "2/2 focused F10 plus 4/4 previously verified dynamic smoke tests; 6/6 local dynamic checks",
+      "externalHosted6of6Log": "not available; not claimed as hosted execution"
+    },
+    "hostedPreparation6of6": {
+      "run": 50353909046,
+      "job": 155338062761,
+      "checkout": "d141a4d6d8fa924c553f08de2b1cff8b4beb054f",
+      "branch": "qa/b07-combined-preparation",
+      "result": "6 passed, 0 failed; unfrozen negative control observed B07_NOT_FROZEN exit 2"
+    },
+    "historicalEvidenceReused": [
+      {"run": 50339942383, "job": 155289501163, "checkout": "aea4c51a0a58b1c6f82a03998b37fcc6279e7ed8", "passed": 171, "failed": 0},
+      {"run": 50337836704, "job": 155282193013, "checkout": "ef3f46873531ea672f8901f3797a7aac83263aa1", "passed": 22, "failed": 0}
+    ]
+  },
   "remainingGates": {
-    "unbound": ["P05", "P08", "A01", "A02", "A06", "A13", "A15", "T09", "T14", "F04", "F09"],
+    "unbound": ["P05", "P08", "F04", "F09"],
+    "demonstratedBoundaryGap": ["T09.historical_analysis_visible: existing consumer accepted and created 11 drawings despite the focused historical-analysis input; coordinator/product-owner seam remains required"],
     "reasons": {
       "P05/P08": "Current B06 protocol/lifecycle seam does not expose authorized category-scoped hide/restore operations.",
       "F04": "Current dynamic service does not expose the approved owned-remove fault-injection path.",
       "F09": "Inspect can report RESTORE_REQUIRED, but no approved actual Restore operation is exposed.",
-      "A01/A02/A06/A13/A15/T09/T14": "Require owner-provided producer/consumer authority, provenance, parser, deadline, binding, sidecar, or restart-freeze seams absent from the exact paired candidate."
+      "combinedCandidate": "No frozen paired candidate; no full 54-scenario acceptance run is authorized."
     }
   },
   "status": "BLOCKED_NOT_ACCEPTANCE",
   "safetyClaims": {
     "productionCodeChanged": false,
+    "sharedRunnerInfrastructureChanged": false,
+    "oracleOrManifestChanged": false,
     "liveConnectivity": false,
     "secretsOrProviderDataIncluded": false,
     "mainMergeOrActivation": false,
