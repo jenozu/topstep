@@ -44,7 +44,7 @@ test('published Python and consumer vectors have exact shared Git blob and signe
   }
   const raw=fs.readFileSync(path.join(__dirname,'fixtures','b06-contract-vectors.json'));
   // Git's blob hash includes the length-prefixed object header, not raw SHA-1.
-  a.equal(crypto.createHash('sha1').update(Buffer.from('blob '+raw.length+'\\0')).update(raw).digest('hex'),
+  a.equal(crypto.createHash('sha1').update(Buffer.from('blob '+raw.length+'\0')).update(raw).digest('hex'),
     'e0d9df192a4bc4db7d1f52fdc1d3ab63226a1f45');
 });
 test('authenticated fixture pair verifies signed provenance and refuses forged transcript',()=>{
