@@ -264,15 +264,19 @@ function controller({mockWindow,clock,store,locks,expectedIdentity}){
       check(monotonicClock()<bound,'EXPIRED_PUBLICATION');
       check(held0(),'AUTHORITY_CHANGED');
       granted.assert?.();
+      return granted;
     };
     const reason=e=>/^[A-Z][A-Z0-9_]{1,79}$/.test(e?.message||'')?e.message:'PERMIT_FAILURE';
     const before=async(shape,call)=>{
       try{
         const was=observeChart(mockWindow,shape);
-        await permit();
-        // No await between these checks and the chart call.
+        const granted=await permit();
+        // Revalidate after the async permit continuation, at the actual mutation boundary.
         const is=observeChart(mockWindow,shape);
         check(was.text===is.text&&was.refs.every((x,i)=>x===is.refs[i]),'CHART_CHANGED_DURING_RECHECK');
+        check(monotonicClock()<bound,'EXPIRED_PUBLICATION');
+        check(held0(),'AUTHORITY_CHANGED');
+        granted.assert?.();
       }catch(e){gateError=reason(e);throw e;}
       mutated=true;
       return call();
