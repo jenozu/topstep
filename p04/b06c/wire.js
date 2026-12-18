@@ -32,4 +32,22 @@ function requestBody({request_nonce,audience,instance_id,identity,operation,targ
   const body={purpose:'b06-fixture-request-v1',instance_id,audience,nonce:request_nonce,identity,operation,target};
   return ascii({...body,auth:mac(authKey,body)});
 }
-module.exports={createPairing,requestBody};
+/* Bind the already-reviewed manual Sync port to an injected, disabled-by-default
+ * in-process producer projection seam. There is no socket, URL, permission, polling,
+ * persistence, chart access or alternate consumer here. The producer must supply a
+ * verified signed pairing transcript and canonical schema-v2 response per request. */
+function authenticatedMockPairPort({offer,secret,pinnedKeyId,clientNonce,signedTranscript,exchangeWire}){
+  need(typeof exchangeWire==='function','MISSING_MOCK_PORT');
+  const pair=createPairing({offer,secret,pinnedKeyId,clientNonce});
+  const session=pair.accept(signedTranscript);
+  return Object.freeze({mockOnly:true,expected:session.expected,verify:session.verify,
+    exchange:async request=>{
+      const raw=requestBody(request,session.authKey);
+      // The supplied producer owns request auth/replay/rate/currentness; this port
+      // forwards canonical bytes unchanged and never manufactures a publication.
+      const response=await exchangeWire(raw);
+      need(response!==null&&typeof response==='object'&&!Array.isArray(response),'INVALID_ENVELOPE');
+      return response;
+    }});
+}
+module.exports={createPairing,requestBody,authenticatedMockPairPort};
