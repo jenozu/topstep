@@ -10,7 +10,6 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, sys.argv[1])
-import producer as P  # noqa: E402
 
 NET = {"count": 0, "events": []}
 
@@ -20,9 +19,11 @@ def audit(event, args):
         NET["count"] += 1
         if len(NET["events"]) < 20:
             NET["events"].append(event)
+        raise RuntimeError("B07_NETWORK_GUARD:" + event)
 
 
 sys.addaudithook(audit)
+import producer as P  # noqa: E402
 CLOCK = {"wall": 0, "mono": 0}
 PRODUCERS = {}
 
