@@ -61,6 +61,8 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       throw e;
     }finally{clearTimer(timer);}
   }
+  // Pre/post-apply reads are bounded separately; do not nest timers inside apply.
+  const boundedRead=work=>bounded(work,()=>{epoch++;});
   async function request(bound,token,target){
     active(token);
     const n=nonceFactory();
@@ -121,7 +123,7 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       phase='idle';scope=null;clearScope=null;
       need(!unsettled,'LIFECYCLE_UNSETTLED');
       const token=epoch;
-      const seen=verifiedScope(await inspectChart());
+      const seen=verifiedScope(await boundedRead(()=>inspectChart()));
       need(epoch===token,'PAIRING_LOST');
       if(lifecycle.inspect){
         const r=await bounded(()=>lifecycle.inspect());
@@ -136,8 +138,7 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       need(!unsettled,'LIFECYCLE_UNSETTLED');
       need(pair,'PAIRING_REQUIRED');need(scope,'INSPECT_REQUIRED');
       const token=epoch,bound=copy(scope),instance=pair.expected.instance_id;
-      await checkScope(bound);
-      const first=await request(bound,token,null);
+      const first=await boundedRead(async()=>{await checkScope(bound);active(token);return request(bound,token,null);});
       // original: the producer lease, never moved. validUntil: end of the latest response.
       const original=first.plan.payload.expiresAt,target={event:first.event,snapshot_id:first.plan.meta.snapshot_id,digest:first.plan.meta.digest};
       let checks=0,validUntil=Math.min(original,first.plan.response.expiresAt),failed=null,permitOpen=true;
@@ -170,7 +171,7 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       need(!failed&&checks>0,'CURRENTNESS_CHECK_REQUIRED');
       active(token);
       // The chart may have changed after the port's last recheck.
-      await checkScope(bound);
+      await boundedRead(()=>checkScope(bound));
       active(token);need(clock()<validUntil,'EXPIRED_PUBLICATION');
       need(!overtaken(instance,first.event),'INVALIDATED_EVENT');
       const code=r?.error??r?.rejection;
@@ -184,7 +185,7 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
     clear:()=>guarded(async()=>{
       phase='checking';need(!unsettled,'LIFECYCLE_UNSETTLED');need(clearScope,'INSPECT_REQUIRED');
       const token=epoch,bound=copy(clearScope);
-      const seen=verifiedScope(await inspectChart());
+      const seen=verifiedScope(await boundedRead(()=>inspectChart()));
       need(sameScope(bound,seen),'CHART_SCOPE_CHANGED');
       need(epoch===token,'PAIRING_LOST');
       // Clear uses separate ownership verification, never a publication or stale permit.
