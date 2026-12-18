@@ -1,0 +1,367 @@
+{
+  "testedSha": "ef3f46873531ea672f8901f3797a7aac83263aa1",
+  "dependency": "76e13ef1bc5519a73e92070c5c36c0845f0ac47a",
+  "producer": "e8d8a266d093abe76b4a20da5f263b404dd74edb",
+  "run": 50337836704,
+  "job": 155282193013,
+  "isolated": {
+    "executed": 39,
+    "passed": 39
+  },
+  "crossLanguage": {
+    "executed": 22,
+    "passed": 22,
+    "failed": 0,
+    "skipped": 0,
+    "positiveP01": true,
+    "bounded": [
+      {
+        "id": "P02",
+        "result": {
+          "status": "SYNCED",
+          "current": true
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "P03",
+        "result": {
+          "status": "SYNCED",
+          "current": true
+        },
+        "operations": [
+          "points"
+        ],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "P04",
+        "result": {
+          "status": "SYNCED",
+          "current": true
+        },
+        "operations": [
+          "style",
+          "style"
+        ],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "P07",
+        "result": {
+          "status": "CLEARED",
+          "current": false
+        },
+        "operations": [
+          "remove",
+          "remove",
+          "remove",
+          "remove",
+          "remove",
+          "remove",
+          "remove",
+          "remove",
+          "remove",
+          "remove",
+          "remove"
+        ],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "A03",
+        "result": {
+          "status": "STOPPED",
+          "error": "SIGNATURE_INVALID",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "A10",
+        "result": {
+          "status": "STOPPED",
+          "error": "PAIRING_REQUIRED",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "A11",
+        "result": {
+          "status": "STOPPED",
+          "error": "PRODUCER_ERROR_ENDPOINT",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "A14",
+        "result": {
+          "mockOnly": true,
+          "connection": "mock connected",
+          "pairing": "paired (temporary)",
+          "busy": false,
+          "chart": {
+            "symbol": "MNQ",
+            "namespace": "synthetic",
+            "data_source": "synthetic",
+            "metadata_verified": false,
+            "contract": "MNQH27",
+            "contract_id": "SYNTH:MNQ:MNQH27",
+            "rollover_id": "roll:1",
+            "session_id": "session:1",
+            "trading_date": "2027-01-15"
+          },
+          "phase": "idle",
+          "error": null,
+          "freshness": "unavailable",
+          "freshnessNote": "No verified synchronized publication.",
+          "snapshot": null,
+          "canSync": true,
+          "canClear": true
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "T02",
+        "result": {
+          "status": "STOPPED",
+          "error": "PRODUCER_EXPIRED",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "T07",
+        "result": {
+          "status": "STOPPED",
+          "error": "UNEXPECTED_FAILURE",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "T08",
+        "result": {
+          "status": "STOPPED",
+          "error": "PRODUCER_INVALIDATED",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "T10",
+        "result": {
+          "status": "STOPPED",
+          "error": "PRODUCER_EXPIRED",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "T12",
+        "result": {
+          "status": "STOPPED",
+          "error": "CHART_SCOPE_UNVERIFIED",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "F01",
+        "result": {
+          "status": "STOPPED",
+          "error": "CHART_SCOPE_UNVERIFIED",
+          "current": false
+        },
+        "operations": [
+          "create"
+        ],
+        "pending": true,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "F02",
+        "result": {
+          "status": "STOPPED",
+          "error": "SYNC_PLATFORM_CALL_FAILED",
+          "current": false
+        },
+        "operations": [
+          "create"
+        ],
+        "pending": true,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "F05",
+        "result": {
+          "status": "STOPPED",
+          "error": "CURRENTNESS_CHECK_REQUIRED",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "F06",
+        "result": {
+          "status": "STOPPED",
+          "error": "SYNC_MOCK_OR_STORAGE_FAILURE",
+          "current": false
+        },
+        "operations": [
+          "create",
+          "create",
+          "create",
+          "create",
+          "create",
+          "create",
+          "create",
+          "create",
+          "create",
+          "create",
+          "create"
+        ],
+        "pending": true,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "F11",
+        "result": {
+          "status": "STOPPED",
+          "error": "CURRENTNESS_CHECK_REQUIRED",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "F12",
+        "result": {
+          "status": "STOPPED",
+          "error": "SYNC_CREATE_ID_UNVERIFIED",
+          "current": false
+        },
+        "operations": [
+          "create"
+        ],
+        "pending": true,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "F13",
+        "result": {
+          "status": "STOPPED",
+          "error": "EXPIRED_PUBLICATION",
+          "current": false
+        },
+        "operations": [
+          "create"
+        ],
+        "pending": true,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      },
+      {
+        "id": "F16",
+        "result": {
+          "status": "STOPPED",
+          "error": "CLEAR_NOT_VERIFIED",
+          "current": false
+        },
+        "operations": [],
+        "pending": false,
+        "protectedEqual": true,
+        "networkAttempts": 0,
+        "producerNetwork": 0,
+        "errors": []
+      }
+    ]
+  },
+  "matrixNormalized": 0
+}
