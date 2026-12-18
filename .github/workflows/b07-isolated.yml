@@ -23,7 +23,7 @@ jobs:
       - name: Execute existing inventory and isolated runner
         run: |
           git merge-base --is-ancestor 76e13ef1bc5519a73e92070c5c36c0845f0ac47a HEAD
-          sudo unshare --net -- bash -euc '
+          sudo unshare --net -- env PATH="$PATH" RUNNER_TEMP="$RUNNER_TEMP" GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$PWD" bash -euc '
             node tests/b07/check-inventory.cjs
             rc=0
             node tests/b07/run.cjs --inventory "$RUNNER_TEMP/b07-inventory.json" || rc=$?
