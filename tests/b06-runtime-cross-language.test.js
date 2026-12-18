@@ -76,7 +76,13 @@ test('existing manual Sync and mock lifecycle obey runtime-signed permit then st
         a.equal(req.instance_id,wire.instance_id);
         a.deepEqual(req.identity,v.identity);
         a.equal(req.operation,wire.operation);
-        a.deepEqual(req.target,wire.target);
+        // The Python supersession vector was generated for an intentionally wrong
+        // digest. Here the same authentic signed refusal is injected while the
+        // consumer correctly requests its original target; it must fail closed.
+        if(item.name==='superseded'){
+          a.notDeepEqual(req.target,wire.target);
+          a.equal(req.target.digest,first.response.meta.digest);
+        }else a.deepEqual(req.target,wire.target);
         now=item.now;f.setNow(now);
         return clone(item.response);
       }}),
