@@ -1,0 +1,899 @@
+{
+  "review": "trade-brain PR13 90343ba88b10f8985aad60c76a6a77eb765c0248",
+  "dependency": "76e13ef1bc5519a73e92070c5c36c0845f0ac47a",
+  "run": 50339942383,
+  "job": 155289501163,
+  "report": {
+    "kind": "isolated synthetic Node regression; not product acceptance",
+    "sha": "aea4c51a0a58b1c6f82a03998b37fcc6279e7ed8",
+    "exitCode": 0,
+    "executionError": null,
+    "tests": [
+      {
+        "passed": true,
+        "name": "valid signed envelope syncs all eight session lines plus structural via mock chart",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "owner-initiated only: no owner flag, no nonce, or reused nonce is refused without mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "provenance: missing/forged signature, wrong key, issuer, instance, audience, nonce all fail closed",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "missing or expired original deadlines fail closed with strict equality rejection",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "effective deadline is the minimum of all original bounds and never extends",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "exact contract/rollover/session identity mismatch and namespace spoof fail closed",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "sequence/event replay and regression rejected; revision supersession accepted in chain",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "signed invalidation latches; same-event current replay is rejected afterwards",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "refresh never renews the lease: re-sent same snapshot with later response keeps original expiry",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "canonical encoding is key-order independent and rejects non-finite numbers",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "T14: after restart, a freshly signed publication changing a frozen final is rejected",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "T14: missing or corrupt persisted finals record fails closed when scope has earlier syncs",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "wired manual Sync creates only the owned context lines, one authenticated recheck per mutation, then explicit Clear",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M3/M4 per-response expiry is a permit bound only: unchanged publication re-syncs after it, original expiry persisted",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M4 a permit older than its response bound stops the mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M5 a superseded reply never poisons the live event watermark (manual Sync)",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M5 a superseded reply never poisons the live event watermark (B06-B consumer)",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M6 a same-cutoff revision keeps the original issue time and carries its own publishedAt",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M6 a revision that changes the original issue time is rejected with zero calls",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M6 a revision that changes the original server lease is rejected with zero calls",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M6 a revision that changes the original provider bound is rejected with zero calls",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M6 a revision that changes the original completed bound is rejected with zero calls",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "contract v2: version 1, missing publishedAt and a non-original payload expiry are rejected",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M7/M9 shared Python golden vectors: provenance, request auth, envelopes and error form",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "M9 a producer error body is never authority and leaves the watermark alone",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "view() is not fresh once the watermark is invalidated at or above the last synced event",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "per-mutation guard: chart symbol changes during the third recheck, so only two lines are created",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "per-mutation guard: chart identity changes during the third recheck, so only two lines are created",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "per-mutation guard: user drawing set changes during the third recheck, so only two lines are created",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "per-mutation guard: inspected generation changes during the third recheck, so only two lines are created",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "per-mutation guard: a change before the first mutation leaves the journal as it was",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "updates and removals are each rechecked",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "per-mutation guard: an owned line edited during its recheck is not touched",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "a chart change after the port finished is never reported as SYNCED or fresh",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "re-pair A -> B -> A keeps the watermark of A",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "a hung lifecycle.apply times out, blocks further actions until it settles, then needs a new Inspect",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "a timeout during a hung recheck mid-apply stops all later mutations",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L6 a new consumer after disconnect needs a new Inspect before any mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L6 an Inspect still running at disconnect binds nothing",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "F1 signed readiness must agree with the content it labels",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "F2 a later cutoff with the same provider receipt and completed candle cannot mint a lease",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "F2 an unchanged observation cannot be given a later deadline",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "F2 control: a new completed candle with its provider deadline unchanged is accepted",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "R5 a pairing transcript signed by another key, or altered after signing, is refused",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "R11 the freshness label also follows the lifecycle, not only the watermark",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "S1 authority revoked in permit continuation cannot reach first mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "S1 expiry in permit continuation cannot reach first mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "disconnect revokes Sync but permits independently verified explicit Clear",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-01 disconnect while consumer sync awaits the journal stops all mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-01 disconnect while the controller reads the journal stops all mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-01 local invalidation while the controller reads the journal stops all mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-01 markStale while the controller reads the journal stops all mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-01 disconnect during the final journal write never yields a current result",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 signed invalidation during a chart write is durable and blocks the older publication after reload and restart",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 signed invalidation during the candidate journal write is not overwritten",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 signed invalidation during the final journal write is not overwritten",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 invalidation from a second controller while the writer holds the lock survives the writer",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 a failed invalidation write is reported and recorded again by the stopping writer",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 a failed idle invalidation write still refuses the older publication in this session",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 signed invalidation during the first Inspect is written with the initial journal",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 signed invalidation during explicit Clear is retained",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 a newer publication after the invalidation is still accepted",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-04 identity change while Inspect is awaiting does not bind the new identity",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-04 view() is no longer current after an observed clock rollback",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-04 view() and expire() are not current after any identity component changes",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 an invalidation stored by another controller before the chart is touched stops the writer",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "SR-02 a stale invalidation after a newer commit never moves the stored watermark backwards",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L1 a signed invalidation whose write failed can be redelivered and persisted: nothing synced",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L1 a signed invalidation whose write failed can be redelivered and persisted: an earlier publication synced",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L2 invalidate() from a second controller during a chart write is retained",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L2 invalidate() from a second controller during a chart write is retained over an earlier block",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L2 consumer disconnect() from a second controller during a chart write is retained",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L2 consumer disconnect() from a second controller during a chart write is retained over an earlier block",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L2 a second controller block stored before the chart is touched stops the writer",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L3 controller invalidate() while the consumer reads the journal stops all mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L3 controller markStale() while the consumer reads the journal stops all mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L3 a second sync failing its signature while the consumer reads the journal stops all mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L3 a second sync without a nonce while the consumer reads the journal stops all mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L4 an already-expired view() observation is still a clock floor",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L5 a held old-instance invalidation does not replace a newer watermark on disconnect",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L5 a held old-instance invalidation does not replace a newer watermark on local invalidate",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L5 an old-instance invalidation arriving during a newer write keeps the newer watermark, blocked",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "L5 control: a new-instance invalidation survives the writer restoring an older record",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "D01/D04 no cached refresh, expiry, rejection, disconnection, or ownerless Clear mutates",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "D01 raw mock seam refuses ownerless apply, restore and clear; consumer restart requires Inspect",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "D05 journal serializes no raw prices, no payload/secret and only bounded final IDs; legacy migration retains ownership",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "D05 restart with changed chart readback, missing final evidence or altered metadata fails closed",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "D04 signed invalidation watermark survives restart; stale drawings remain until explicit Clear",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "D04 pending partial operation cannot Clear or auto-recover; clean reload explicit signed recovery only",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "D06 current independent context without structural analysis is eligible; malformed pair and historical report denied",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "D04 local disconnect while first create awaits stops subsequent mutation; pending remains",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "explicit pair, inspect, sync; validated partial session context with final and developing labels",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "unpaired and uninspected stop, no requests or writes",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "expiry and disconnect only mark stale; explicit Clear is independent",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "wrong contract or scope rejects before transport",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "invalid signature rejects without mutation or automatic Clear",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "wrong nonce rejects without mutation or automatic Clear",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "historical report rejects without mutation or automatic Clear",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "noncurrent rejects without mutation or automatic Clear",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "superseded near mutation rejects without mutation or automatic Clear",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "transport failure rejects without mutation or automatic Clear",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "exact original deadline rejects at equality",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "different signed identity rejects",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "lifecycle must use currentness callback; uncertain Clear cannot claim success",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "second currentness check rejects producer invalidation and does not auto-clear",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "popup click wiring uses text only and never invokes actions on render",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "chart change during exchange stops before mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "re-pair requires a new explicit Inspect before Sync",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "disconnect during Inspect binds nothing",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "expired label stays stale after a clock rollback",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "older parallel recheck cannot move the watermark back: same event invalidated",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "older parallel recheck cannot move the watermark back: later event invalidated",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "older parallel recheck cannot move the watermark back: later event current",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "recheck grants no permit once a parallel recheck has failed",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "un-awaited recheck grants no permit after Sync has returned",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "Clear after disconnect rejects changed chart scope without removal",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "disconnect during Clear scope verification revokes that operation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[P01] owner sync creates exactly 11 owned lines; original user IDs untouched and never read",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[P02][duplicate sync] identical publication re-synced with fresh nonce is a zero-mutation no-op",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[P03][P04] stable canonical IDs across update and finalization; no re-creation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[P05][P06] category hide and unavailable pair remove only owned drawings",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F11] user baseline drift (new manual drawing) stops before any mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F11] tampered ownership marker on an owned line stops; no guessed removal",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F12] create returning an existing user ID is not adopted and nothing is cleaned up",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A01][A02] historical report: historical purpose, relabelled-as-current old report and fresh-time replay are rejected",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A03][A04][A05] tampered price/readiness, impostor key, nonce replay and wrong audience all rejected",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A06] malformed envelopes each independently rejected (unknown version/field, non-finite price, depth)",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A11][A12] verifier exceptions and non-true results fail closed; consumer module opens no transport",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A14] no owner gesture: background/timer sync without owner flag is refused without mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A15] envelope bound to another nonce/request or instance is rejected",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[T01][T02][T03][T04] exact equality at each original deadline rejects; one ms earlier is accepted",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[T05][A13] missing deadline, future issue and extended-lease restatement of same snapshot rejected",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[T10] expired publication retained in memory: refresh/category toggle after expiry gives no current authority",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[T07] disconnect: chart contract lost at sync time stops with zero calls; delayed old response rejected after reconnect",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F01] disconnect immediately after first create: stop, pending retained, no further call, no auto cleanup",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F02] first create takes effect but throws: one raw call, pending journal, residual line retained",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F03][F14] symbol switch after first price update: no style or other mutation on the new scope",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F04] first owned removal takes effect then throws: no later removal",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F06] post-mutation journal commit fails: pending retained, prior registry kept",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F13] expiry reaches equality right after first awaited create: no next call",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F07][A09] restart with pending journal on same chart generation: signed sync stops with zero calls",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F08][F09] reload after crash: signed sync requires explicit restore; restore with fresh publication does not adopt old IDs",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A09][A07] restart resets event watermark but canonical journal order still rejects older publications",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[T14] final completed level changed after restart must not be accepted as current",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[T14] same-instance final-level change is rejected (in-memory guard positive control)",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[T11][T13] old-contract publication after synthetic rollover is rejected with zero calls on the new chart",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A07][A08] replay of older event, reused event with new snapshot, unknown supersession parent all rejected",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A07] signed invalidation latches: a previously valid current response arriving later is rejected",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A08] valid revision chain supersedes in place with stable IDs",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[F10] two concurrent owner syncs: exactly one writer mutates; loser never mutates",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[P07][F16] explicit clear removes only owned lines; afterwards exact original user ID set remains",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[P08] explicit category restore creates only the two hidden London lines",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[T09] signed missing or inconsistent readiness cannot authorize drawing",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A02] unsigned reconstructed publication cannot authorize drawing",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A15] signed wrong exact session and contract cannot authorize drawing",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "[A13] response deadline cannot exceed original publication bound",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "P04 all eight plus structural, duplicate prevention, stable update and finalization",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "visibility and explicit unavailable categories remove only assistant drawings",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "exact expiry, repeated response cannot renew accepted lease, no historical resurrection",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "disconnect/invalid publication fails closed and requires new publication",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "out-of-order and conflicting duplicate rejected before new mutation",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "completed session values cannot regress or change in the same in-memory scope",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "wrong contract identity rejects and never reads or mutates the new chart",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "session replacement and quarterly rollover require explicit verified reload",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "interrupted transaction, durable pending and exact-baseline reload recovery",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "response storage failure retains pending and cannot retry against same chart",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "ownership uncertainty and user baseline drift never trigger guessed deletion",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "single writer and journal metadata only",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "malformed projected plans and unavailable contradiction rejected",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "derived adapter preserves exact pinned P03 implementation except enumerated mock identity and safety seams",
+        "skipped": false
+      },
+      {
+        "passed": true,
+        "name": "Python adapter projection drives the P03-derived mock transaction",
+        "skipped": false
+      }
+    ],
+    "counts": {
+      "reported": 171,
+      "passed": 171,
+      "failed": 0,
+      "skipped": 0
+    },
+    "integratedAcceptance": "BLOCKED_B06"
+  },
+  "inventory": {
+    "registered": 54,
+    "authoredBounded": 42,
+    "adapterGated": 12,
+    "classification": {
+      "RUNTIME_ADAPTER_REQUIRED": 14,
+      "NOT_RUN": 37,
+      "OWNER_DECISION_PENDING": 3
+    },
+    "probeActionsObserved": 0
+  },
+  "priorBounded": {
+    "run": 50337836704,
+    "sha": "ef3f46873531ea672f8901f3797a7aac83263aa1",
+    "executed": 22,
+    "passed": 22
+  },
+  "firstAttempt": {
+    "run": 50339856712,
+    "job": 155289192474,
+    "reason": "sudo stripped RUNNER_TEMP; inventory syntax passed, runner not reached"
+  },
+  "normalized": 0
+}
