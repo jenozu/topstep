@@ -130,3 +130,22 @@ test('Clear timeout closes its permit before abandoned port resumes',async()=>{
   a.equal((await pending).error,'LIFECYCLE_TIMEOUT');a.equal(r.service.view().canClear,false);
   release.open();await done.promise;a.equal(late,'PERMIT_CLOSED');noMutation(r);
 });
+
+test('disconnect after first Clear mutation prevents subsequent in-flight removal',async()=>{
+  const entered=gate(),release=gate();let late;
+  const r=rig({clear:async(x,mutate)=>{
+    x.assert();mutate();entered.open();await release.promise;
+    try{x.assert();mutate();}catch(e){late=e.message;return {status:'STOPPED'};}
+    return {status:'CLEARED',ownershipVerified:true};
+  }});
+  await ready(r);const pending=r.service.clear();await entered.promise;
+  a.equal(r.counts().clears,1);r.service.disconnect();release.open();
+  a.equal((await pending).error,'PAIRING_LOST');a.equal(late,'PAIRING_LOST');
+  a.equal(r.counts().clears,1);a.equal(r.counts().applies,0);
+});
+test('completed Clear cannot authorize a retained callback',async()=>{
+  let retained;
+  const r=rig({clear:async(x,mutate)=>{x.assert();mutate();retained=x.assert;return {status:'CLEARED',ownershipVerified:true};}});
+  await ready(r);a.equal((await r.service.clear()).status,'CLEARED');
+  a.throws(retained,/PERMIT_CLOSED/);a.equal(r.counts().clears,1);
+});
