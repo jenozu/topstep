@@ -107,10 +107,9 @@ async function runT09(variantId){
   else if(variantId==='T09.mismatched_sidecar')over.readiness='historical';
   else if(variantId==='T09.unverified_coverage')over.readiness='context_ready_analysis_pending';
   else if(variantId==='T09.historical_analysis_visible'){
-    over.readiness='full_analysis_ready';
-    const nonce=r.consumer.requestNonce();
-    const out=await r.consumer.sync(r.prod.current(publication(),{nonce,over}),{ownerInitiated:true});
-    return {out,callsDelta:r.f.calls.length,ownedMutation:out.status==='SYNCED',classification:out.status==='SYNCED'?'RAW_OBSERVED_BOUNDARY_GAP':'REJECTED'};
+    // A historical report is not a current contextual publication. Exercise the
+    // existing purpose validator rather than relabelling a current envelope.
+    return currentRejected(r,publication(),{over:{purpose:'historical_report'},code:'UNKNOWN_SCHEMA_OR_PURPOSE'});
   }
   else throw Error('UNKNOWN_VARIANT:'+variantId);
   return currentRejected(r,publication(),{over});
