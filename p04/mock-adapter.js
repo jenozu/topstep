@@ -132,7 +132,7 @@ async function runP04Mock(wire, winArg, clock, guard) {
       }
     }
     const counts={created:0,updated:0,removed:0,unchanged:0};
-    const tick=()=>{exact();if(req.mode!=='clear'){check(guard===undefined||guard()===true,'AUTHORITY_CHANGED');fresh(req.payload);}};
+    const tick=()=>{exact();check(guard===undefined||guard()===true,'AUTHORITY_CHANGED');if(req.mode!=='clear')fresh(req.payload);};
     // Validate all inputs and verify all ownership before any mutation. Fail immediately
     // on any unexpected delta, leaving the extension's durable pending journal intact.
     for(const d of desired){
