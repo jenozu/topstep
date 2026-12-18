@@ -1,0 +1,944 @@
+{
+  "version": 1,
+  "kind": "abstract-test-scenarios-not-wire-contract",
+  "syntheticOnly": true,
+  "clock": {
+    "baseMs": 1800000000000,
+    "originalLeaseMs": 20000,
+    "providerMs": 15000,
+    "completedMs": 90000,
+    "responseMs": 10000
+  },
+  "scope": {
+    "contract": "MNQH27",
+    "rolloverExample": "MNQM27",
+    "session": "synthetic-session-A",
+    "chart": "fake-chart-A"
+  },
+  "protectedDrawings": [
+    {
+      "id": "manual-a",
+      "label": "pdh",
+      "price": 20005,
+      "style": "solid"
+    },
+    {
+      "id": "manual-b",
+      "label": "assistant-looking",
+      "price": 20010,
+      "style": "dashed"
+    },
+    {
+      "id": "manual-c",
+      "label": "custom",
+      "price": 19999.75,
+      "style": "solid"
+    }
+  ],
+  "canonicalAliases": [
+    "pdh",
+    "pdl",
+    "london_high",
+    "london_low",
+    "overnight_high",
+    "overnight_low",
+    "pmh",
+    "pml",
+    "support",
+    "resistance",
+    "liquidity"
+  ],
+  "positivePrices": {
+    "pdh": 20005,
+    "pdl": 20000,
+    "london_high": 20009,
+    "london_low": 20004,
+    "overnight_high": 20013,
+    "overnight_low": 20008,
+    "pmh": 20017,
+    "pml": 20012,
+    "support": 20007,
+    "resistance": 20007.25,
+    "liquidity": 20007.5
+  },
+  "cases": [
+    {
+      "id": "P01",
+      "area": "positive",
+      "setup": "empty verified chart; paired; fresh independently eligible publication",
+      "steps": "Explicit Sync; full eight session lines and three selected structural lines, SNR warmup; unsupported zone present; repeat from clean fixture with historical analysis still visible but independently fresh current sidecar.",
+      "reuse": "P04 Python warmup/structure; P04 JS all eight; MV3 seam",
+      "expect": {
+        "status": "verified",
+        "current": true,
+        "pending": false,
+        "operations": [
+          "create:pdh",
+          "create:pdl",
+          "create:london_high",
+          "create:london_low",
+          "create:overnight_high",
+          "create:overnight_low",
+          "create:pmh",
+          "create:pml",
+          "create:support",
+          "create:resistance",
+          "create:liquidity"
+        ],
+        "ownedAfter": [
+          "pdh",
+          "pdl",
+          "london_high",
+          "london_low",
+          "overnight_high",
+          "overnight_low",
+          "pmh",
+          "pml",
+          "support",
+          "resistance",
+          "liquidity"
+        ]
+      }
+    },
+    {
+      "id": "P02",
+      "area": "positive",
+      "setup": "all eleven already owned and verified",
+      "steps": "Explicit Sync identical publication with same original expiry",
+      "reuse": "P04 JS duplicate prevention",
+      "expect": {
+        "status": "verified",
+        "current": true,
+        "pending": false,
+        "operations": [],
+        "ownedAfter": [
+          "pdh",
+          "pdl",
+          "london_high",
+          "london_low",
+          "overnight_high",
+          "overnight_low",
+          "pmh",
+          "pml",
+          "support",
+          "resistance",
+          "liquidity"
+        ]
+      }
+    },
+    {
+      "id": "P03",
+      "area": "positive",
+      "setup": "all eleven owned; premarket developing",
+      "steps": "Fresh next publication updates PMH by one tick; then separate finalization test P04",
+      "reuse": "P04 JS stable update",
+      "expect": {
+        "status": "verified",
+        "current": true,
+        "pending": false,
+        "operations": [
+          "update:pmh"
+        ],
+        "ownedAfter": [
+          "pdh",
+          "pdl",
+          "london_high",
+          "london_low",
+          "overnight_high",
+          "overnight_low",
+          "pmh",
+          "pml",
+          "support",
+          "resistance",
+          "liquidity"
+        ],
+        "stable": [
+          "pmh"
+        ]
+      }
+    },
+    {
+      "id": "P04",
+      "area": "positive",
+      "setup": "all eleven owned; both premarket lines developing",
+      "steps": "Fresh publication finalizes PMH and PML with same canonical IDs and prices; only lifecycle/style changes",
+      "reuse": "P04 Python/JS developing to final",
+      "expect": {
+        "status": "verified",
+        "current": true,
+        "pending": false,
+        "operations": [
+          "update:pmh",
+          "update:pml"
+        ],
+        "ownedAfter": [
+          "pdh",
+          "pdl",
+          "london_high",
+          "london_low",
+          "overnight_high",
+          "overnight_low",
+          "pmh",
+          "pml",
+          "support",
+          "resistance",
+          "liquidity"
+        ],
+        "stable": [
+          "pmh",
+          "pml"
+        ]
+      }
+    },
+    {
+      "id": "P05",
+      "area": "positive",
+      "setup": "all eleven owned",
+      "steps": "Fresh explicit category selection hides London only",
+      "reuse": "P03/P04 category filter",
+      "expect": {
+        "status": "verified",
+        "current": true,
+        "pending": false,
+        "operations": [
+          "remove:london_high",
+          "remove:london_low"
+        ],
+        "ownedAfter": [
+          "pdh",
+          "pdl",
+          "overnight_high",
+          "overnight_low",
+          "pmh",
+          "pml",
+          "support",
+          "resistance",
+          "liquidity"
+        ]
+      }
+    },
+    {
+      "id": "P06",
+      "area": "positive",
+      "setup": "all eleven owned",
+      "steps": "Current sidecar declares overnight pair unavailable; others unchanged; explicit Sync",
+      "reuse": "P04 unavailable pair",
+      "expect": {
+        "status": "verified",
+        "current": true,
+        "pending": false,
+        "operations": [
+          "remove:overnight_high",
+          "remove:overnight_low"
+        ],
+        "ownedAfter": [
+          "pdh",
+          "pdl",
+          "london_high",
+          "london_low",
+          "pmh",
+          "pml",
+          "support",
+          "resistance",
+          "liquidity"
+        ]
+      }
+    },
+    {
+      "id": "P07",
+      "area": "positive",
+      "setup": "all eleven owned; expired publication; exact ownership and original scope independently verified",
+      "steps": "Owner explicitly selects Clear; no publication authority",
+      "reuse": "P03 expiry/clear; B06 independent clear",
+      "expect": {
+        "status": "cleared",
+        "current": false,
+        "pending": false,
+        "operations": [
+          "remove:pdh",
+          "remove:pdl",
+          "remove:london_high",
+          "remove:london_low",
+          "remove:overnight_high",
+          "remove:overnight_low",
+          "remove:pmh",
+          "remove:pml",
+          "remove:support",
+          "remove:resistance",
+          "remove:liquidity"
+        ],
+        "ownedAfter": []
+      }
+    },
+    {
+      "id": "P08",
+      "area": "positive",
+      "setup": "London hidden; nine owned",
+      "steps": "Owner explicitly restores London with fresh permit; no other changes",
+      "reuse": "P03/P04 category restore",
+      "expect": {
+        "status": "verified",
+        "current": true,
+        "pending": false,
+        "operations": [
+          "create:london_high",
+          "create:london_low"
+        ],
+        "ownedAfter": [
+          "pdh",
+          "pdl",
+          "london_high",
+          "london_low",
+          "overnight_high",
+          "overnight_low",
+          "pmh",
+          "pml",
+          "support",
+          "resistance",
+          "liquidity"
+        ]
+      }
+    },
+    {
+      "id": "A01",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Submit historical report through signing route; re-label as current and submit again; new timestamp must not authorize",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A02",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Replay otherwise authentic historical/reconstructed/manual envelope at fresh wall time; no publication signing or permit",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A03",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Change price or readiness after signing; recompute ordinary digest without valid signature",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A04",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Present valid signature from unpaired/impostor key, with plausible current publication",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A05",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Replay used challenge nonce or valid signature for different audience/purpose",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A06",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Duplicate keys, unknown version, unknown field, malformed nonfinite price, over-limit depth/size; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A07",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Previously valid signed response arrives after newer observed invalidation event",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A08",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Replay earlier canonical sequence/revision, unknown supersession parent, or conflicting same-publication digest; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A09",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Application restarts with new instance; sequence resets; old key/response and new unpaired key each rejected",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A10",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Pairing revoked or popup lost ephemeral trust; attempt refresh from saved journal alone",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A11",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Try direct chart MAIN-world request, wrong origin/Host/method/port/path, redirect, unauthenticated local caller; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A12",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Try to obtain full /api/state, raw candles, credentials or order/account operation via projection capability; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A13",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Same snapshot served with extended original lease/provider/completed bound, or a later response after earlier accepted expiry; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A14",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "No owner gesture: timer, startup, heartbeat, background event or historical report refresh; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "A15",
+      "area": "authority",
+      "setup": "verified original user baseline; existing owned lines may remain; no valid new mutation authority",
+      "steps": "Signed permit bound to other publication, session, contract, chart scope or request; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T01",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "At exact original server lease expiry; other deadlines later",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T02",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "At exact original provider expiry; other deadlines later",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T03",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "At exact original completed-candle expiry; receipt fresh and other deadlines later",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T04",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "At exact response expiry; other deadlines later",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T05",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "Missing/null original deadline, future issue/receipt/response, inconsistent clocks; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T06",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "Clock rollback, wall/monotonic discontinuity, suspend/resume uncertainty; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T07",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "Disconnect after projection but before final permit; then delayed old response",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T08",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "Producer becomes updating or superseded after projection but before final permit",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T09",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "Missing/mismatched sidecar or unverified coverage; full analysis historical but presentation still visible",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T10",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "Expired publication retained in UI; explicit refresh or category toggle without newly current authority",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T11",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "Different exact provider contract ID, quarterly name, namespace, rollover, session or trading date; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T12",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "Ambiguous chart mapping, continuous ticker, wrong tab/frame/generation, multichart or absent practice attestation; each independently",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T13",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "Old contract publication after synthetic rollover; no old-scope cleanup on new chart",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "T14",
+      "area": "freshness/identity",
+      "setup": "verified baseline; if needed previously owned lines remain visible",
+      "steps": "Final completed level changed after restart; producer/canonical validation cannot establish frozen value",
+      "reuse": "B06 contract gap; candidate required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "F01",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Initial current permit; inject disconnect immediately after first create returns, before next call; no auto cleanup",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": [
+          "create:pdh"
+        ]
+      }
+    },
+    {
+      "id": "F02",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Initial current permit; first create takes effect but throws; no second mutation",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": [
+          "create:pdh"
+        ]
+      }
+    },
+    {
+      "id": "F03",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "First update PMH takes effect, then style/readback fails; no later canonical mutation",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": [
+          "update:pmh"
+        ]
+      }
+    },
+    {
+      "id": "F04",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "First owned remove London high takes effect then throws; no later removal",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": [
+          "remove:london_high"
+        ]
+      }
+    },
+    {
+      "id": "F05",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Journal pending write fails before first operation; stop without any mutation",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "F06",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Only PMH update succeeds; post-mutation journal commit fails; retain prior registry and pending",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": [
+          "update:pmh"
+        ]
+      }
+    },
+    {
+      "id": "F07",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Pending journal after crash; same chart generation; explicit Restore must stop, no retry",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": []
+      }
+    },
+    {
+      "id": "F08",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Pending journal after crash; reload but unknown or surviving owned ID or changed baseline; stop",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": []
+      }
+    },
+    {
+      "id": "F09",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Pending journal; new verified generation and exact original baseline; explicit Restore with fresh permit, no old ownership adoption",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "verified",
+        "current": true,
+        "pending": false,
+        "operations": [
+          "create:pdh",
+          "create:pdl",
+          "create:london_high",
+          "create:london_low",
+          "create:overnight_high",
+          "create:overnight_low",
+          "create:pmh",
+          "create:pml",
+          "create:support",
+          "create:resistance",
+          "create:liquidity"
+        ],
+        "ownedAfter": [
+          "pdh",
+          "pdl",
+          "london_high",
+          "london_low",
+          "overnight_high",
+          "overnight_low",
+          "pmh",
+          "pml",
+          "support",
+          "resistance",
+          "liquidity"
+        ]
+      }
+    },
+    {
+      "id": "F10",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Two concurrent sync attempts; inspect losing attempt only; lock owner is tracked separately; loser never mutates",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "rejected",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "F11",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Marker missing, token mismatch, user baseline drift, entity ID recycled or returned registry invents ID; each independently before mutation",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "F12",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Create returns an existing user ID without creating a shape; stop after first attempted call; no adoption or cleanup",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": [
+          "create:pdh"
+        ]
+      }
+    },
+    {
+      "id": "F13",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Expiry reaches equality immediately after first awaited create, before next call",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": [
+          "create:pdh"
+        ]
+      }
+    },
+    {
+      "id": "F14",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Generation/tab/symbol change after first awaited update; no subsequent style or other mutation on new scope",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": [
+          "update:pmh"
+        ]
+      }
+    },
+    {
+      "id": "F15",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Last planned operation returns but final verification detects expiry/unknown currentness; no current success; retain pending if transaction uncertain",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": true,
+        "operations": [
+          "update:pmh"
+        ]
+      }
+    },
+    {
+      "id": "F16",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Explicit Clear after expiry with uncertain ownership; stop, no guessed deletion",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    },
+    {
+      "id": "F17",
+      "area": "fault/recovery",
+      "setup": "fresh or pending state as described; fake chart only; inject at named checkpoint",
+      "steps": "Malformed persisted registry or forged page response attempts to replace original ownership mapping; stop",
+      "reuse": "P03/P04 partial and journal tests; integrated fault injection still required",
+      "expect": {
+        "status": "stopped",
+        "current": false,
+        "pending": false,
+        "operations": []
+      }
+    }
+  ]
+}

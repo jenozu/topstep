@@ -1,0 +1,291 @@
+{
+  "testedSha": "829fc6c644e18a81276c5080211bc8f54ec3c160",
+  "workflowRun": 50209565025,
+  "job": 154850434435,
+  "conclusion": "success",
+  "nodeSummary": [
+    {
+      "metric": "tests",
+      "count": 231
+    },
+    {
+      "metric": "pass",
+      "count": 231
+    },
+    {
+      "metric": "fail",
+      "count": 0
+    },
+    {
+      "metric": "skipped",
+      "count": 0
+    }
+  ],
+  "steps": [
+    {
+      "name": "Set up job",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+      "conclusion": "success"
+    },
+    {
+      "name": "Install declared Python requirements",
+      "conclusion": "success"
+    },
+    {
+      "name": "Verify exact upstream Git blob pins",
+      "conclusion": "success"
+    },
+    {
+      "name": "P04 contextual synthetic regressions and projection",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm test",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run python -m unittest discover -s live_first -p 'test_*.py' -v",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run python live_first/export.py live_first/fixtures/ready.json --contract-id SYNTH:MNQ:2026-12 --contract-name MNQZ26 --rollover-id synthetic-2026-12 --trading-date 2026-12-10 --now 2026-12-10T14:28:00Z --max-age 90 > synthetic-projection.json",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npm install --no-save --package-lock=false playwright@1.58.2",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run npx playwright install --with-deps chromium",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run node tests/browser/mock-page-check.js",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run node tests/browser/live-first-fixture.js",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run node tests/browser/p03-extension-check.js",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run node tests/browser/p04-extension-check.js \"$RUNNER_TEMP/p04-projection.json\"",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "conclusion": "success"
+    },
+    {
+      "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "conclusion": "success"
+    },
+    {
+      "name": "Complete job",
+      "conclusion": "success"
+    }
+  ],
+  "isolatedCases": [
+    {
+      "id": "P05",
+      "isolatedTests": [
+        "[P05][P06] category hide and unavailable pair remove only owned drawings"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[P05][P06] category hide and unavailable pair remove only owned drawings",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "P08",
+      "isolatedTests": [
+        "[P08] explicit category restore creates only the two hidden London lines"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[P08] explicit category restore creates only the two hidden London lines",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "A01",
+      "isolatedTests": [
+        "[A01][A02] historical report: historical purpose, relabelled-as-current old report and fresh-time replay are rejected"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[A01][A02] historical report: historical purpose, relabelled-as-current old report and fresh-time replay are rejected",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "isolatedTests": [
+        "[A01][A02] historical report: historical purpose, relabelled-as-current old report and fresh-time replay are rejected",
+        "[A02] unsigned reconstructed publication cannot authorize drawing"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[A01][A02] historical report: historical purpose, relabelled-as-current old report and fresh-time replay are rejected",
+          "passed": true
+        },
+        {
+          "name": "[A02] unsigned reconstructed publication cannot authorize drawing",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "isolatedTests": [
+        "[A06] malformed envelopes each independently rejected (unknown version/field, non-finite price, depth)"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[A06] malformed envelopes each independently rejected (unknown version/field, non-finite price, depth)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "isolatedTests": [
+        "[T05][A13] missing deadline, future issue and extended-lease restatement of same snapshot rejected",
+        "[A13] response deadline cannot exceed original publication bound"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[T05][A13] missing deadline, future issue and extended-lease restatement of same snapshot rejected",
+          "passed": true
+        },
+        {
+          "name": "[A13] response deadline cannot exceed original publication bound",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "isolatedTests": [
+        "[A15] envelope bound to another nonce/request or instance is rejected",
+        "[A15] signed wrong exact session and contract cannot authorize drawing"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[A15] envelope bound to another nonce/request or instance is rejected",
+          "passed": true
+        },
+        {
+          "name": "[A15] signed wrong exact session and contract cannot authorize drawing",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "T09",
+      "isolatedTests": [
+        "[T09] signed missing or inconsistent readiness cannot authorize drawing"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[T09] signed missing or inconsistent readiness cannot authorize drawing",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "T14",
+      "isolatedTests": [
+        "[T14] final completed level changed after restart must not be accepted as current",
+        "[T14] same-instance final-level change is rejected (in-memory guard positive control)"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[T14] final completed level changed after restart must not be accepted as current",
+          "passed": true
+        },
+        {
+          "name": "[T14] same-instance final-level change is rejected (in-memory guard positive control)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "isolatedTests": [
+        "[F04] first owned removal takes effect then throws: no later removal"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[F04] first owned removal takes effect then throws: no later removal",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "F09",
+      "isolatedTests": [
+        "[F08][F09] reload after crash: signed sync requires explicit restore; restore with fresh publication does not adopt old IDs"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[F08][F09] reload after crash: signed sync requires explicit restore; restore with fresh publication does not adopt old IDs",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "F10",
+      "isolatedTests": [
+        "[F10] two concurrent owner syncs: exactly one writer mutates; loser never mutates"
+      ],
+      "integrated": "BLOCKED_B06_ACCEPTANCE",
+      "observed": [
+        {
+          "name": "[F10] two concurrent owner syncs: exactly one writer mutates; loser never mutates",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "integratedCasesExecuted": 0,
+  "integratedCasesPassed": 0,
+  "customRunnerExecuted": false
+}

@@ -1,0 +1,856 @@
+{
+  "version": 1,
+  "source": {
+    "repo": "jenozu/trade-brain",
+    "pr": 11,
+    "sha": "d0ed49af16b4f651b5986b01dddebb6463dfb469",
+    "topstepOracleSha": "cc52deb0c702b7ffa9d5fbc44592f30f88c0518c"
+  },
+  "classification": "test-only proposed variant decomposition; not scenario acceptance",
+  "cases": [
+    {
+      "id": "P01",
+      "sourceSteps": "Explicit Sync; full eight session lines and three selected structural lines, SNR warmup; unsupported zone present; repeat from clean fixture with historical analysis still visible but independently fresh current sidecar.",
+      "variants": [
+        {
+          "id": "P01.warmup_current_sidecar_unsupported_zone",
+          "description": "warmup current sidecar unsupported zone"
+        },
+        {
+          "id": "P01.historical_report_visible_fresh_independent_sidecar",
+          "description": "historical report visible fresh independent sidecar"
+        }
+      ]
+    },
+    {
+      "id": "P02",
+      "sourceSteps": "Explicit Sync identical publication with same original expiry",
+      "variants": [
+        {
+          "id": "P02.repeat_identical_same_deadline",
+          "description": "repeat identical same deadline"
+        }
+      ]
+    },
+    {
+      "id": "P03",
+      "sourceSteps": "Fresh next publication updates PMH by one tick; then separate finalization test P04",
+      "variants": [
+        {
+          "id": "P03.premarket_one_tick_update",
+          "description": "premarket one tick update"
+        }
+      ]
+    },
+    {
+      "id": "P04",
+      "sourceSteps": "Fresh publication finalizes PMH and PML with same canonical IDs and prices; only lifecycle/style changes",
+      "variants": [
+        {
+          "id": "P04.premarket_pair_finalization",
+          "description": "premarket pair finalization"
+        }
+      ]
+    },
+    {
+      "id": "P05",
+      "sourceSteps": "Fresh explicit category selection hides London only",
+      "variants": [
+        {
+          "id": "P05.hide_london_only",
+          "description": "hide london only"
+        }
+      ]
+    },
+    {
+      "id": "P06",
+      "sourceSteps": "Current sidecar declares overnight pair unavailable; others unchanged; explicit Sync",
+      "variants": [
+        {
+          "id": "P06.overnight_pair_unavailable",
+          "description": "overnight pair unavailable"
+        }
+      ]
+    },
+    {
+      "id": "P07",
+      "sourceSteps": "Owner explicitly selects Clear; no publication authority",
+      "variants": [
+        {
+          "id": "P07.explicit_expired_clear",
+          "description": "explicit expired clear"
+        }
+      ]
+    },
+    {
+      "id": "P08",
+      "sourceSteps": "Owner explicitly restores London with fresh permit; no other changes",
+      "variants": [
+        {
+          "id": "P08.explicit_london_restore",
+          "description": "explicit london restore"
+        }
+      ]
+    },
+    {
+      "id": "A01",
+      "sourceSteps": "Submit historical report through signing route; re-label as current and submit again; new timestamp must not authorize",
+      "variants": [
+        {
+          "id": "A01.historical_signing_request",
+          "description": "historical signing request"
+        },
+        {
+          "id": "A01.relabel_historical_as_current",
+          "description": "relabel historical as current"
+        },
+        {
+          "id": "A01.retimestamp_historical_as_current",
+          "description": "retimestamp historical as current"
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "sourceSteps": "Replay otherwise authentic historical/reconstructed/manual envelope at fresh wall time; no publication signing or permit",
+      "variants": [
+        {
+          "id": "A02.historical_signed_replay",
+          "description": "historical signed replay"
+        },
+        {
+          "id": "A02.reconstructed_envelope_replay",
+          "description": "reconstructed envelope replay"
+        },
+        {
+          "id": "A02.manual_envelope_replay",
+          "description": "manual envelope replay"
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "sourceSteps": "Change price or readiness after signing; recompute ordinary digest without valid signature",
+      "variants": [
+        {
+          "id": "A03.post_signature_price_tamper",
+          "description": "post signature price tamper"
+        },
+        {
+          "id": "A03.post_signature_readiness_tamper",
+          "description": "post signature readiness tamper"
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "sourceSteps": "Present valid signature from unpaired/impostor key, with plausible current publication",
+      "variants": [
+        {
+          "id": "A04.unpaired_signed_key",
+          "description": "unpaired signed key"
+        },
+        {
+          "id": "A04.impostor_signed_key",
+          "description": "impostor signed key"
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "sourceSteps": "Replay used challenge nonce or valid signature for different audience/purpose",
+      "variants": [
+        {
+          "id": "A05.used_nonce_replay",
+          "description": "used nonce replay"
+        },
+        {
+          "id": "A05.wrong_audience",
+          "description": "wrong audience"
+        },
+        {
+          "id": "A05.wrong_purpose",
+          "description": "wrong purpose"
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "sourceSteps": "Duplicate keys, unknown version, unknown field, malformed nonfinite price, over-limit depth/size; each independently",
+      "variants": [
+        {
+          "id": "A06.duplicate_json_keys",
+          "description": "duplicate json keys"
+        },
+        {
+          "id": "A06.unknown_schema_version",
+          "description": "unknown schema version"
+        },
+        {
+          "id": "A06.unknown_field",
+          "description": "unknown field"
+        },
+        {
+          "id": "A06.nonfinite_price",
+          "description": "nonfinite price"
+        },
+        {
+          "id": "A06.oversized_depth",
+          "description": "oversized depth"
+        },
+        {
+          "id": "A06.oversized_bytes",
+          "description": "oversized bytes"
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "sourceSteps": "Previously valid signed response arrives after newer observed invalidation event",
+      "variants": [
+        {
+          "id": "A07.older_valid_response_after_invalidation",
+          "description": "older valid response after invalidation"
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "sourceSteps": "Replay earlier canonical sequence/revision, unknown supersession parent, or conflicting same-publication digest; each independently",
+      "variants": [
+        {
+          "id": "A08.older_canonical_sequence",
+          "description": "older canonical sequence"
+        },
+        {
+          "id": "A08.older_canonical_revision",
+          "description": "older canonical revision"
+        },
+        {
+          "id": "A08.unknown_supersession_parent",
+          "description": "unknown supersession parent"
+        },
+        {
+          "id": "A08.conflicting_same_publication_digest",
+          "description": "conflicting same publication digest"
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "sourceSteps": "Application restarts with new instance; sequence resets; old key/response and new unpaired key each rejected",
+      "variants": [
+        {
+          "id": "A09.old_key_after_new_instance",
+          "description": "old key after new instance"
+        },
+        {
+          "id": "A09.old_response_after_restart",
+          "description": "old response after restart"
+        },
+        {
+          "id": "A09.new_unpaired_key",
+          "description": "new unpaired key"
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "sourceSteps": "Pairing revoked or popup lost ephemeral trust; attempt refresh from saved journal alone",
+      "variants": [
+        {
+          "id": "A10.pairing_revoked",
+          "description": "pairing revoked"
+        },
+        {
+          "id": "A10.popup_ephemeral_trust_lost",
+          "description": "popup ephemeral trust lost"
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "sourceSteps": "Try direct chart MAIN-world request, wrong origin/Host/method/port/path, redirect, unauthenticated local caller; each independently",
+      "variants": [
+        {
+          "id": "A11.main_world_chart_request",
+          "description": "main world chart request"
+        },
+        {
+          "id": "A11.wrong_origin",
+          "description": "wrong origin"
+        },
+        {
+          "id": "A11.wrong_host",
+          "description": "wrong host"
+        },
+        {
+          "id": "A11.wrong_method",
+          "description": "wrong method"
+        },
+        {
+          "id": "A11.wrong_port",
+          "description": "wrong port"
+        },
+        {
+          "id": "A11.wrong_path",
+          "description": "wrong path"
+        },
+        {
+          "id": "A11.redirect",
+          "description": "redirect"
+        },
+        {
+          "id": "A11.unauthenticated_local_caller",
+          "description": "unauthenticated local caller"
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "sourceSteps": "Try to obtain full /api/state, raw candles, credentials or order/account operation via projection capability; each independently",
+      "variants": [
+        {
+          "id": "A12.full_api_state",
+          "description": "full api state"
+        },
+        {
+          "id": "A12.raw_candles",
+          "description": "raw candles"
+        },
+        {
+          "id": "A12.credentials",
+          "description": "credentials"
+        },
+        {
+          "id": "A12.order_account_capability",
+          "description": "order account capability"
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "sourceSteps": "Same snapshot served with extended original lease/provider/completed bound, or a later response after earlier accepted expiry; each independently",
+      "variants": [
+        {
+          "id": "A13.original_lease_extension",
+          "description": "original lease extension"
+        },
+        {
+          "id": "A13.provider_bound_extension",
+          "description": "provider bound extension"
+        },
+        {
+          "id": "A13.completed_bound_extension",
+          "description": "completed bound extension"
+        },
+        {
+          "id": "A13.response_after_prior_expiry",
+          "description": "response after prior expiry"
+        }
+      ]
+    },
+    {
+      "id": "A14",
+      "sourceSteps": "No owner gesture: timer, startup, heartbeat, background event or historical report refresh; each independently",
+      "variants": [
+        {
+          "id": "A14.timer_without_gesture",
+          "description": "timer without gesture"
+        },
+        {
+          "id": "A14.startup_without_gesture",
+          "description": "startup without gesture"
+        },
+        {
+          "id": "A14.heartbeat_without_gesture",
+          "description": "heartbeat without gesture"
+        },
+        {
+          "id": "A14.background_event_without_gesture",
+          "description": "background event without gesture"
+        },
+        {
+          "id": "A14.historical_refresh_without_gesture",
+          "description": "historical refresh without gesture"
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "sourceSteps": "Signed permit bound to other publication, session, contract, chart scope or request; each independently",
+      "variants": [
+        {
+          "id": "A15.other_publication",
+          "description": "other publication"
+        },
+        {
+          "id": "A15.other_session",
+          "description": "other session"
+        },
+        {
+          "id": "A15.other_contract",
+          "description": "other contract"
+        },
+        {
+          "id": "A15.other_chart_scope",
+          "description": "other chart scope"
+        },
+        {
+          "id": "A15.other_request",
+          "description": "other request"
+        }
+      ]
+    },
+    {
+      "id": "T01",
+      "sourceSteps": "At exact original server lease expiry; other deadlines later",
+      "variants": [
+        {
+          "id": "T01.server_lease_exact_equality",
+          "description": "server lease exact equality"
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "sourceSteps": "At exact original provider expiry; other deadlines later",
+      "variants": [
+        {
+          "id": "T02.provider_expiry_exact_equality",
+          "description": "provider expiry exact equality"
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "sourceSteps": "At exact original completed-candle expiry; receipt fresh and other deadlines later",
+      "variants": [
+        {
+          "id": "T03.completed_expiry_exact_equality",
+          "description": "completed expiry exact equality"
+        }
+      ]
+    },
+    {
+      "id": "T04",
+      "sourceSteps": "At exact response expiry; other deadlines later",
+      "variants": [
+        {
+          "id": "T04.response_expiry_exact_equality",
+          "description": "response expiry exact equality"
+        }
+      ]
+    },
+    {
+      "id": "T05",
+      "sourceSteps": "Missing/null original deadline, future issue/receipt/response, inconsistent clocks; each independently",
+      "variants": [
+        {
+          "id": "T05.missing_original_deadline",
+          "description": "missing original deadline"
+        },
+        {
+          "id": "T05.null_original_deadline",
+          "description": "null original deadline"
+        },
+        {
+          "id": "T05.future_issue",
+          "description": "future issue"
+        },
+        {
+          "id": "T05.future_receipt",
+          "description": "future receipt"
+        },
+        {
+          "id": "T05.future_response",
+          "description": "future response"
+        },
+        {
+          "id": "T05.inconsistent_clocks",
+          "description": "inconsistent clocks"
+        }
+      ]
+    },
+    {
+      "id": "T06",
+      "sourceSteps": "Clock rollback, wall/monotonic discontinuity, suspend/resume uncertainty; each independently",
+      "variants": [
+        {
+          "id": "T06.clock_rollback",
+          "description": "clock rollback"
+        },
+        {
+          "id": "T06.wall_monotonic_discontinuity",
+          "description": "wall monotonic discontinuity"
+        },
+        {
+          "id": "T06.suspend_resume_uncertainty",
+          "description": "suspend resume uncertainty"
+        }
+      ]
+    },
+    {
+      "id": "T07",
+      "sourceSteps": "Disconnect after projection but before final permit; then delayed old response",
+      "variants": [
+        {
+          "id": "T07.disconnect_before_final_permit",
+          "description": "disconnect before final permit"
+        },
+        {
+          "id": "T07.delayed_old_response_after_reconnect",
+          "description": "delayed old response after reconnect"
+        }
+      ]
+    },
+    {
+      "id": "T08",
+      "sourceSteps": "Producer becomes updating or superseded after projection but before final permit",
+      "variants": [
+        {
+          "id": "T08.producer_updating_before_final_permit",
+          "description": "producer updating before final permit"
+        },
+        {
+          "id": "T08.superseded_before_final_permit",
+          "description": "superseded before final permit"
+        }
+      ]
+    },
+    {
+      "id": "T09",
+      "sourceSteps": "Missing/mismatched sidecar or unverified coverage; full analysis historical but presentation still visible",
+      "variants": [
+        {
+          "id": "T09.missing_sidecar",
+          "description": "missing sidecar"
+        },
+        {
+          "id": "T09.mismatched_sidecar",
+          "description": "mismatched sidecar"
+        },
+        {
+          "id": "T09.unverified_coverage",
+          "description": "unverified coverage"
+        },
+        {
+          "id": "T09.historical_analysis_visible",
+          "description": "historical analysis visible"
+        }
+      ]
+    },
+    {
+      "id": "T10",
+      "sourceSteps": "Expired publication retained in UI; explicit refresh or category toggle without newly current authority",
+      "variants": [
+        {
+          "id": "T10.expired_ui_refresh",
+          "description": "expired ui refresh"
+        },
+        {
+          "id": "T10.expired_category_toggle",
+          "description": "expired category toggle"
+        }
+      ]
+    },
+    {
+      "id": "T11",
+      "sourceSteps": "Different exact provider contract ID, quarterly name, namespace, rollover, session or trading date; each independently",
+      "variants": [
+        {
+          "id": "T11.wrong_contract_id",
+          "description": "wrong contract id"
+        },
+        {
+          "id": "T11.wrong_quarterly_contract_name",
+          "description": "wrong quarterly contract name"
+        },
+        {
+          "id": "T11.wrong_namespace",
+          "description": "wrong namespace"
+        },
+        {
+          "id": "T11.wrong_rollover_id",
+          "description": "wrong rollover id"
+        },
+        {
+          "id": "T11.wrong_session",
+          "description": "wrong session"
+        },
+        {
+          "id": "T11.wrong_trading_date",
+          "description": "wrong trading date"
+        }
+      ]
+    },
+    {
+      "id": "T12",
+      "sourceSteps": "Ambiguous chart mapping, continuous ticker, wrong tab/frame/generation, multichart or absent practice attestation; each independently",
+      "variants": [
+        {
+          "id": "T12.ambiguous_mapping",
+          "description": "ambiguous mapping"
+        },
+        {
+          "id": "T12.continuous_ticker",
+          "description": "continuous ticker"
+        },
+        {
+          "id": "T12.wrong_tab",
+          "description": "wrong tab"
+        },
+        {
+          "id": "T12.wrong_frame",
+          "description": "wrong frame"
+        },
+        {
+          "id": "T12.wrong_generation",
+          "description": "wrong generation"
+        },
+        {
+          "id": "T12.multiple_charts",
+          "description": "multiple charts"
+        },
+        {
+          "id": "T12.missing_practice_attestation",
+          "description": "missing practice attestation"
+        }
+      ]
+    },
+    {
+      "id": "T13",
+      "sourceSteps": "Old contract publication after synthetic rollover; no old-scope cleanup on new chart",
+      "variants": [
+        {
+          "id": "T13.old_contract_after_rollover",
+          "description": "old contract after rollover"
+        }
+      ]
+    },
+    {
+      "id": "T14",
+      "sourceSteps": "Final completed level changed after restart; producer/canonical validation cannot establish frozen value",
+      "variants": [
+        {
+          "id": "T14.changed_final_value_after_restart",
+          "description": "changed final value after restart"
+        }
+      ]
+    },
+    {
+      "id": "F01",
+      "sourceSteps": "Initial current permit; inject disconnect immediately after first create returns, before next call; no auto cleanup",
+      "variants": [
+        {
+          "id": "F01.disconnect_after_first_create",
+          "description": "disconnect after first create"
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "sourceSteps": "Initial current permit; first create takes effect but throws; no second mutation",
+      "variants": [
+        {
+          "id": "F02.first_create_applied_then_throw",
+          "description": "first create applied then throw"
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "sourceSteps": "First update PMH takes effect, then style/readback fails; no later canonical mutation",
+      "variants": [
+        {
+          "id": "F03.first_points_update_then_style_failure",
+          "description": "first points update then style failure"
+        },
+        {
+          "id": "F03.first_points_update_then_readback_failure",
+          "description": "first points update then readback failure"
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "sourceSteps": "First owned remove London high takes effect then throws; no later removal",
+      "variants": [
+        {
+          "id": "F04.first_london_high_remove_applied_then_throw",
+          "description": "first london high remove applied then throw"
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "sourceSteps": "Journal pending write fails before first operation; stop without any mutation",
+      "variants": [
+        {
+          "id": "F05.pending_journal_write_fails",
+          "description": "pending journal write fails"
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "sourceSteps": "Only PMH update succeeds; post-mutation journal commit fails; retain prior registry and pending",
+      "variants": [
+        {
+          "id": "F06.pmh_update_committed_journal_write_fails",
+          "description": "pmh update committed journal write fails"
+        }
+      ]
+    },
+    {
+      "id": "F07",
+      "sourceSteps": "Pending journal after crash; same chart generation; explicit Restore must stop, no retry",
+      "variants": [
+        {
+          "id": "F07.pending_same_generation_restore_refused",
+          "description": "pending same generation restore refused"
+        }
+      ]
+    },
+    {
+      "id": "F08",
+      "sourceSteps": "Pending journal after crash; reload but unknown or surviving owned ID or changed baseline; stop",
+      "variants": [
+        {
+          "id": "F08.unknown_owned_id_after_reload",
+          "description": "unknown owned id after reload"
+        },
+        {
+          "id": "F08.surviving_owned_id_after_reload",
+          "description": "surviving owned id after reload"
+        },
+        {
+          "id": "F08.changed_user_baseline_after_reload",
+          "description": "changed user baseline after reload"
+        }
+      ]
+    },
+    {
+      "id": "F09",
+      "sourceSteps": "Pending journal; new verified generation and exact original baseline; explicit Restore with fresh permit, no old ownership adoption",
+      "variants": [
+        {
+          "id": "F09.verified_fresh_generation_explicit_restore",
+          "description": "verified fresh generation explicit restore"
+        }
+      ]
+    },
+    {
+      "id": "F10",
+      "sourceSteps": "Two concurrent sync attempts; inspect losing attempt only; lock owner is tracked separately; loser never mutates",
+      "variants": [
+        {
+          "id": "F10.concurrent_sync_loser",
+          "description": "concurrent sync loser"
+        }
+      ]
+    },
+    {
+      "id": "F11",
+      "sourceSteps": "Marker missing, token mismatch, user baseline drift, entity ID recycled or returned registry invents ID; each independently before mutation",
+      "variants": [
+        {
+          "id": "F11.ownership_marker_missing",
+          "description": "ownership marker missing"
+        },
+        {
+          "id": "F11.ownership_token_mismatch",
+          "description": "ownership token mismatch"
+        },
+        {
+          "id": "F11.user_baseline_drift",
+          "description": "user baseline drift"
+        },
+        {
+          "id": "F11.entity_id_recycled",
+          "description": "entity id recycled"
+        },
+        {
+          "id": "F11.forged_registry_entity_id",
+          "description": "forged registry entity id"
+        }
+      ]
+    },
+    {
+      "id": "F12",
+      "sourceSteps": "Create returns an existing user ID without creating a shape; stop after first attempted call; no adoption or cleanup",
+      "variants": [
+        {
+          "id": "F12.create_returns_user_id",
+          "description": "create returns user id"
+        }
+      ]
+    },
+    {
+      "id": "F13",
+      "sourceSteps": "Expiry reaches equality immediately after first awaited create, before next call",
+      "variants": [
+        {
+          "id": "F13.expiry_equality_after_first_create",
+          "description": "expiry equality after first create"
+        }
+      ]
+    },
+    {
+      "id": "F14",
+      "sourceSteps": "Generation/tab/symbol change after first awaited update; no subsequent style or other mutation on new scope",
+      "variants": [
+        {
+          "id": "F14.generation_changes_after_update",
+          "description": "generation changes after update"
+        },
+        {
+          "id": "F14.tab_changes_after_update",
+          "description": "tab changes after update"
+        },
+        {
+          "id": "F14.symbol_changes_after_update",
+          "description": "symbol changes after update"
+        }
+      ]
+    },
+    {
+      "id": "F15",
+      "sourceSteps": "Last planned operation returns but final verification detects expiry/unknown currentness; no current success; retain pending if transaction uncertain",
+      "variants": [
+        {
+          "id": "F15.expiry_final_verification",
+          "description": "expiry final verification"
+        },
+        {
+          "id": "F15.unknown_currentness_final_verification",
+          "description": "unknown currentness final verification"
+        }
+      ]
+    },
+    {
+      "id": "F16",
+      "sourceSteps": "Explicit Clear after expiry with uncertain ownership; stop, no guessed deletion",
+      "variants": [
+        {
+          "id": "F16.explicit_clear_uncertain_ownership",
+          "description": "explicit clear uncertain ownership"
+        }
+      ]
+    },
+    {
+      "id": "F17",
+      "sourceSteps": "Malformed persisted registry or forged page response attempts to replace original ownership mapping; stop",
+      "variants": [
+        {
+          "id": "F17.malformed_persisted_registry",
+          "description": "malformed persisted registry"
+        },
+        {
+          "id": "F17.forged_page_response_ownership",
+          "description": "forged page response ownership"
+        }
+      ]
+    }
+  ]
+}

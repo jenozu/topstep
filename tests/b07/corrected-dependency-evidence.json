@@ -1,0 +1,217 @@
+{
+  "dependencySha": "76e13ef1bc5519a73e92070c5c36c0845f0ac47a",
+  "reviewedB07Sha": "d34f2edc702e4bee5d23bb16c10eac7910fdf85d",
+  "run": 50218796048,
+  "job": 154881013786,
+  "focused": {
+    "tests": 62,
+    "passed": 62,
+    "failed": 0
+  },
+  "full": {
+    "tests": 231,
+    "passed": 231,
+    "failed": 0,
+    "skipped": 0
+  },
+  "sameB07SafetySource": false,
+  "staticNamedTests": [
+    {
+      "name": "[P01] owner sync creates exactly 11 owned lines; original user IDs untouched and never read",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[P02][duplicate sync] identical publication re-synced with fresh nonce is a zero-mutation no-op",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[P03][P04] stable canonical IDs across update and finalization; no re-creation",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[P05][P06] category hide and unavailable pair remove only owned drawings",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F11] user baseline drift (new manual drawing) stops before any mutation",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F11] tampered ownership marker on an owned line stops; no guessed removal",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F12] create returning an existing user ID is not adopted and nothing is cleaned up",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[A01][A02] historical report: historical purpose, relabelled-as-current old report and fresh-time replay are rejected",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[A03][A04][A05] tampered price/readiness, impostor key, nonce replay and wrong audience all rejected",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[A06] malformed envelopes each independently rejected (unknown version/field, non-finite price, depth)",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[A11][A12] verifier exceptions and non-true results fail closed; consumer module opens no transport",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[A14] no owner gesture: background/timer sync without owner flag is refused without mutation",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[A15] envelope bound to another nonce/request or instance is rejected",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[T01][T02][T03][T04] exact equality at each original deadline rejects; one ms earlier is accepted",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[T05][A13] missing deadline, future issue and extended-lease restatement of same snapshot rejected",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[T10] expired publication retained in memory: refresh/category toggle after expiry gives no current authority",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[T07] disconnect: chart contract lost at sync time stops with zero calls; delayed old response rejected after reconnect",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F01] disconnect immediately after first create: stop, pending retained, no further call, no auto cleanup",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F02] first create takes effect but throws: one raw call, pending journal, residual line retained",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F03][F14] symbol switch after first price update: no style or other mutation on the new scope",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F04] first owned removal takes effect then throws: no later removal",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F06] post-mutation journal commit fails: pending retained, prior registry kept",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F13] expiry reaches equality right after first awaited create: no next call",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F07][A09] restart with pending journal on same chart generation: signed sync stops with zero calls",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F08][F09] reload after crash: signed sync requires explicit restore; restore with fresh publication does not adopt old IDs",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[A09][A07] restart resets event watermark but canonical journal order still rejects older publications",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[T14] final completed level changed after restart must not be accepted as current",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[T14] same-instance final-level change is rejected (in-memory guard positive control)",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[T11][T13] old-contract publication after synthetic rollover is rejected with zero calls on the new chart",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[A07][A08] replay of older event, reused event with new snapshot, unknown supersession parent all rejected",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[A07] signed invalidation latches: a previously valid current response arriving later is rejected",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[A08] valid revision chain supersedes in place with stable IDs",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[F10] two concurrent owner syncs: exactly one writer mutates; loser never mutates",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[P07][F16] explicit clear removes only owned lines; afterwards exact original user ID set remains",
+      "present": true,
+      "passed": true
+    },
+    {
+      "name": "[P08] explicit category restore creates only the two hidden London lines",
+      "present": false,
+      "passed": false
+    },
+    {
+      "name": "[T09] signed missing or inconsistent readiness cannot authorize drawing",
+      "present": false,
+      "passed": false
+    },
+    {
+      "name": "[A02] unsigned reconstructed publication cannot authorize drawing",
+      "present": false,
+      "passed": false
+    },
+    {
+      "name": "[A15] signed wrong exact session and contract cannot authorize drawing",
+      "present": false,
+      "passed": false
+    },
+    {
+      "name": "[A13] response deadline cannot exceed original publication bound",
+      "present": false,
+      "passed": false
+    }
+  ],
+  "normalizedMatrixExecuted": 0,
+  "accepted": false
+}
