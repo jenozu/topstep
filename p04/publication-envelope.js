@@ -71,6 +71,10 @@ function validateCurrent(env,ctx,identity,journal){
   check(['context_ready_analysis_pending','full_analysis_ready'].includes(env.readiness),'CONTEXT_NOT_ELIGIBLE');
   if(env.readiness==='context_ready_analysis_pending')check(m?.revision===0,'CONTEXT_REVISION_NOT_ELIGIBLE');
   check(m&&typeof m==='object','INVALID_META');
+  // Signed readiness must agree with the content it labels.
+  const structural=['support','resistance','liquidity'];
+  const hasStructural=Array.isArray(env.payload?.lines)&&env.payload.lines.some(l=>structural.includes(l?.category));
+  if(env.readiness==='context_ready_analysis_pending')check(!hasStructural&&structural.every(c=>env.unavailable?.includes(c))&&env.unsupported_zones?.length===0,'READINESS_INCONSISTENT');
   for(const k of ['serverLeaseExpiresAt','providerExpiresAt','completedExpiresAt','originalExpiresAt','issuedAt'])check(integer(m[k]),'MISSING_'+k.toUpperCase());
   check(m.issuedAt<=ctx.now,'FUTURE_PUBLICATION');
   check(integer(m.publishedAt),'MISSING_PUBLISHEDAT');

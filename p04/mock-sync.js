@@ -49,7 +49,14 @@ function order(m,old){
     if(m.revision)check(m.supersedes_id===old.snapshot_id&&m.revision===old.revision+1&&m.asOf===old.asOf,'INVALID_REVISION_CHAIN');
     // A revision keeps every original clock; it can never renew or move a bound.
     if(m.revision&&m.publishedAt!==undefined)check(['issuedAt','providerObservedAt','completedAt','providerExpiresAt','serverLeaseExpiresAt','completedExpiresAt','originalExpiresAt'].every(k=>m[k]===old[k])&&m.publishedAt>=(old.publishedAt??old.issuedAt),'REVISION_RENEWS_LEASE');
-    else check(m.asOf>old.asOf,'NEW_CUTOFF_REQUIRED');
+    else{
+      check(m.asOf>old.asOf,'NEW_CUTOFF_REQUIRED');
+      // A later cutoff alone never mints a lease: it needs a new provider receipt or completed candle,
+      // and an unchanged observation keeps its deadline.
+      check(m.providerObservedAt>old.providerObservedAt||m.completedAt>old.completedAt,'NO_NEW_CAUSAL_EVIDENCE');
+      check(m.providerObservedAt!==old.providerObservedAt||m.providerExpiresAt===old.providerExpiresAt,'PROVIDER_RENEWAL');
+      check(m.completedAt!==old.completedAt||m.completedExpiresAt===old.completedExpiresAt,'COMPLETED_RENEWAL');
+    }
   }else check(m.revision===0&&m.issuedAt>old.issuedAt&&(m.asOf>old.asOf||m.contract_id!==old.contract_id||m.rollover_id!==old.rollover_id),'OUT_OF_ORDER_TRANSITION');
 }
 function plan(raw,expected,now,old){

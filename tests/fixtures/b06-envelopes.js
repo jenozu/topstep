@@ -19,7 +19,7 @@ function producer(identity=PRODUCER){
     // Contract v2: each publication carries its own publishedAt; rev0 is published when issued.
     if(p.meta.publishedAt===undefined)p.meta.publishedAt=Math.max(p.meta.issuedAt,p.meta.analysisAt);
     return signEnv({schema_version:2,purpose:'current_contextual_projection',...identity,publication_event_seq:event,request_nonce:nonce,
-      context_current:true,reason:'current',readiness:p.meta.revision===0?'context_ready_analysis_pending':'full_analysis_ready',meta:p.meta,response:p.response,payload:p.payload,states:p.states,
+      context_current:true,reason:'current',readiness:p.meta.revision===0&&!p.payload.lines.some(l=>['support','resistance','liquidity'].includes(l.category))?'context_ready_analysis_pending':'full_analysis_ready',meta:p.meta,response:p.response,payload:p.payload,states:p.states,
       unavailable:p.unavailable,unsupported_zones:p.unsupported_zones,signature:undefined,...over});
   }
   function noncurrent({nonce,event,reason='invalidated',at,expiresAt}){

@@ -105,8 +105,8 @@ function revisionOf(base,published,patch={}){
   rev.response={at:published,expiresAt:published+500};
   return rev;
 }
-async function consumerRig(){
-  const pub=publication(),f=setup(pub),prod=producer();let now=T;
+async function consumerRig(patch){
+  const pub=publication();if(patch)Object.assign(pub.meta,patch);const f=setup(pub),prod=producer();let now=T;
   const c=createConsumer({controller:f.controller,clock:()=>now,verify:prod.verify,expectedProducer:prod.identity,
     expectedIdentity:()=>pub.meta,randomNonce:nonceFactory(),readJournal:async()=>f.journal()});
   await f.controller.inspect();
@@ -285,4 +285,62 @@ test('L6 an Inspect still running at disconnect binds nothing',async()=>{
     expectedIdentity:()=>pub.meta,randomNonce:nonceFactory(),readJournal:async()=>f.journal()});
   const inspecting=f.controller.inspect();const leaving=c.disconnect();await Promise.all([inspecting,leaving]);
   const out=await f.controller.apply(pub,undefined,{ownerInitiated:true,requireInspect:true});a.equal(out.status,'STOPPED');a.equal(f.calls.length,0);
+});
+
+// ---- Review follow-up: F1, F2 and the surviving mutants ----
+function accepts(p,over={}){
+  const prod=producer(),env=prod.current(p,{nonce:'n'.repeat(32),over});
+  validateHeader(env,{now:T,expected:prod.identity,nonce:'n'.repeat(32),verify:prod.verify,watermark:null});
+  return validateCurrent(env,{now:T},p.meta,null);
+}
+test('F1 signed readiness must agree with the content it labels',()=>{
+  a.ok(accepts(publication({structural:false})));
+  a.ok(accepts(publication(),{readiness:'full_analysis_ready'}));
+  a.throws(()=>accepts(publication(),{readiness:'context_ready_analysis_pending'}),/READINESS_INCONSISTENT/);
+  const zones=publication({structural:false});zones.unsupported_zones=['zone:1'];
+  a.throws(()=>accepts(zones),/READINESS_INCONSISTENT/);
+  const missing=publication({structural:false});missing.unavailable=missing.unavailable.filter(c=>c!=='liquidity');
+  a.throws(()=>accepts(missing),/READINESS_INCONSISTENT/);
+});
+
+const OLD={completedAt:T-60000,completedExpiresAt:T+30000};
+async function cutoff(patch,event=2){
+  const r=await consumerRig(OLD);r.setNow(T+1000);const calls=r.f.calls.length;
+  const next=publication({time:T+1000,sequence:2,structural:true});
+  Object.assign(next.meta,patch);next.payload.expiresAt=next.meta.originalExpiresAt=Math.min(next.meta.providerExpiresAt,next.meta.serverLeaseExpiresAt,next.meta.completedExpiresAt);
+  next.response.expiresAt=Math.min(next.response.expiresAt,next.meta.originalExpiresAt);
+  const out=await r.send(next,event);return {out,calls,r};
+}
+test('F2 a later cutoff with the same provider receipt and completed candle cannot mint a lease',async()=>{
+  const {out,calls,r}=await cutoff({providerObservedAt:T,completedAt:T-60000,providerExpiresAt:T+10000,completedExpiresAt:T+30000,serverLeaseExpiresAt:T+21000});
+  a.equal(out.status,'STOPPED');a.equal(out.error,'NO_NEW_CAUSAL_EVIDENCE');a.equal(r.f.calls.length,calls);a.equal(r.f.journal().expiresAt,T+10000);
+});
+test('F2 an unchanged observation cannot be given a later deadline',async()=>{
+  let x=await cutoff({providerObservedAt:T,completedAt:T-30000,providerExpiresAt:T+11000,completedExpiresAt:T+30000,serverLeaseExpiresAt:T+21000});
+  a.equal(x.out.error,'PROVIDER_RENEWAL');a.equal(x.r.f.calls.length,x.calls);
+  x=await cutoff({providerObservedAt:T+500,completedAt:T-60000,providerExpiresAt:T+10500,completedExpiresAt:T+31000,serverLeaseExpiresAt:T+21000});
+  a.equal(x.out.error,'COMPLETED_RENEWAL');a.equal(x.r.f.calls.length,x.calls);
+});
+test('F2 control: a new completed candle with its provider deadline unchanged is accepted',async()=>{
+  const {out}=await cutoff({providerObservedAt:T,completedAt:T-30000,providerExpiresAt:T+10000,completedExpiresAt:T+30000,serverLeaseExpiresAt:T+21000});
+  a.equal(out.status,'SYNCED',JSON.stringify(out));
+});
+
+test('R5 a pairing transcript signed by another key, or altered after signing, is refused',()=>{
+  const v=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures','b06-contract-vectors.json'),'utf8'));
+  const {createPairing}=wire();
+  const open=()=>createPairing({offer:v.pairing.offer,secret:Buffer.from(v.pairing.secret_hex,'hex'),pinnedKeyId:v.pairing.offer.key_id,clientNonce:v.pairing.client_nonce});
+  const {signature,...echo}=v.pairing.signed_transcript;
+  const {sign,generateKeyPairSync}=require('node:crypto');
+  const other=generateKeyPairSync('ec',{namedCurve:'P-256'}).privateKey;
+  const forged=sign('sha256',Buffer.from(require('../p04/publication-envelope').canonical(echo),'ascii'),{key:other,dsaEncoding:'ieee-p1363'}).toString('base64');
+  a.ok(open().accept(v.pairing.signed_transcript));
+  for(const bad of [{...echo,signature:forged},{...echo,signature:signature.slice(0,-4)+'AAAA'},{...echo,audience:'chrome-extension://'+'b'.repeat(32),signature},{...echo}])
+    a.throws(()=>open().accept(bad),/PAIRING_AUTH/);
+});
+
+test('R11 the freshness label also follows the lifecycle, not only the watermark',async()=>{
+  const r=rig();await synced(r);a.equal(r.service.view().freshness,'fresh');
+  await r.f.controller.invalidate();// local block: no producer event, no watermark change
+  a.equal(r.service.view().freshness,'stale');
 });
