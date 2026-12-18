@@ -188,7 +188,9 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       need(sameScope(bound,seen),'CHART_SCOPE_CHANGED');
       need(epoch===token,'PAIRING_LOST');
       // Clear uses separate ownership verification, never a publication or stale permit.
-      const r=await bounded(()=>lifecycle.clear({scope:bound,assert:()=>need(epoch===token,'PAIRING_LOST')}),()=>lifecycle.abort?.());
+      let clearOpen=true,r;
+      try{r=await bounded(()=>lifecycle.clear({scope:bound,assert:()=>{need(clearOpen,'PERMIT_CLOSED');need(epoch===token,'PAIRING_LOST');}}),()=>{clearOpen=false;lifecycle.abort?.();});}
+      finally{clearOpen=false;}
       need(epoch===token,'PAIRING_LOST');
       need(r?.status==='CLEARED'&&r.ownershipVerified===true,'CLEAR_NOT_VERIFIED');
       last=null;phase='cleared';return {status:'CLEARED',current:false};
