@@ -7,6 +7,7 @@ const args=process.argv.slice(2),mode=args[0]||'--inventory',out=path.resolve(ar
 const owner={A11:'Exact endpoint/manifest approval and actual runtime route adapter outstanding',A12:'Exact runtime capability boundary and permissions review outstanding',T12:'Exact chart-provider mapping and practice scope approval outstanding'};
 const runtime=new Set(['A01','A02','A12','A14','T09','T12','T14','P01']);
 const extra=require('./bindings-extra');
+const exactSha=s=>/^[0-9a-f]{40}$/.test(s||'');
 const existing=mode==='--probe'?require('./bindings'):null;
 const bindings=existing?{...existing.bindings,...extra.bindings}:{};
 const assess=existing?.assess;
@@ -14,7 +15,7 @@ for(const id of extra.deferred)runtime.add(id);
 async function main(){
  const report={kind:'B07 synthetic evidence; never final acceptance',extensionSha:git(root,'rev-parse','HEAD'),producerSha:null,mode,results:[]};
  if(mode==='--probe'){
-  if(!process.env.B07_PRODUCER_DIR||!process.env.B07_PRODUCER_SHA)throw Error('Set explicit synthetic producer directory and SHA');
+  if(!process.env.B07_PRODUCER_DIR||!exactSha(process.env.B07_PRODUCER_SHA)||process.env.B07_APPROVED_EXTENSION_SHA!==report.extensionSha||process.env.B07_APPROVED_PRODUCER_SHA!==process.env.B07_PRODUCER_SHA)throw Error('Explicit coordinator-approved extension and synthetic producer pins required');
   report.producerSha=git(process.env.B07_PRODUCER_DIR,'rev-parse','HEAD');
   if(report.producerSha!==process.env.B07_PRODUCER_SHA)throw Error('producer SHA mismatch');
   if(git(process.env.B07_PRODUCER_DIR,'status','--porcelain')||git(root,'status','--porcelain'))throw Error('use clean worktrees; evidence output outside repositories');
@@ -23,7 +24,8 @@ async function main(){
  if(mode==='--verify-candidate'){
   const file=args[2];if(!file)throw Error('provide actual candidate evidence JSON');
   const data=JSON.parse(fs.readFileSync(file,'utf8'));
-  if(process.env.B07_APPROVED_EXTENSION_SHA!==report.extensionSha||data.extensionSha!==report.extensionSha||!process.env.B07_APPROVED_PRODUCER_SHA||data.producerSha!==process.env.B07_APPROVED_PRODUCER_SHA)throw Error('approved candidate pins required');
+  if(!exactSha(data.extensionSha)||!exactSha(data.producerSha)||process.env.B07_APPROVED_EXTENSION_SHA!==report.extensionSha||data.extensionSha!==report.extensionSha||!process.env.B07_APPROVED_PRODUCER_SHA||data.producerSha!==process.env.B07_APPROVED_PRODUCER_SHA)throw Error('approved candidate pins required');
+  if(!Array.isArray(data.observations)||data.observations.length!==spec.cases.length||new Set(data.observations.map(x=>x.caseId)).size!==spec.cases.length||data.observations.some(x=>!spec.cases.some(c=>c.id===x.caseId)))throw Error('Require exactly 54 unique known observations');
   report.producerSha=data.producerSha;
   for(const c of spec.cases){const matches=(data.observations||[]).filter(x=>x.caseId===c.id);const errors=matches.length===1?verify(spec,c,matches[0]):['missing/duplicate observation'];report.results.push({id:c.id,classification:errors.length?'FAIL_OR_MISSING':'TRACE_CONFORMS_REVIEW_REQUIRED',errors});}
  }else for(const c of spec.cases){
@@ -35,6 +37,7 @@ async function main(){
   }
   report.results.push(entry);
  }
+ report.scenarioCounts={registered:spec.cases.length,authoredBounded:spec.cases.length-extra.deferred.length,adapterGated:extra.deferred.length,probeActionsObserved:report.results.filter(x=>x.trace).length,probePassed:report.results.filter(x=>x.classification==='PARTIAL_PROBE').length,probeFailed:report.results.filter(x=>x.classification==='PROBE_FAIL').length,probeErrors:report.results.filter(x=>x.classification==='PROBE_ERROR').length,normalizedTraceConforms:report.results.filter(x=>x.classification==='TRACE_CONFORMS_REVIEW_REQUIRED').length,integratedAcceptanceGranted:0};
  report.counts={};for(const r of report.results)report.counts[r.classification]=(report.counts[r.classification]||0)+1;
  fs.writeFileSync(out,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report.counts));
  // Inventory and partial probes cannot pass acceptance.
