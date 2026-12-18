@@ -23,5 +23,5 @@ test('dynamic invalidation after first mutation stops later mutation',async()=>{
  const t=await scenario('invalidation',async r=>{r.chart.armInject([{kind:'create',nth:1,after:()=>r.invalidate()}]);return r.action();});a.equal(t.result.status,'STOPPED');a.equal(t.ownedCount,1);a.equal(t.pending,true);a.ok(t.events.some(e=>e.reason==='blocked'));
 });
 test('dynamic new canonical cutoff supersedes old target after first mutation',async()=>{
- const t=await scenario('supersession',async r=>{r.chart.armInject([{kind:'create',nth:1,after:()=>r.supersede()}]);return r.action();});a.equal(t.result.status,'STOPPED');a.equal(t.ownedCount,1);a.equal(t.pending,true);a.ok(t.events.some(e=>e.reason==='superseded'));
+ const t=await scenario('supersession',async r=>{let advanced=false;r.hook(async req=>{if(!advanced&&req.operation==='currentness'&&r.events.filter(e=>e.type==='mutation').length===1){advanced=true;await r.supersede();}});return r.action();});a.equal(t.result.status,'STOPPED');a.equal(t.ownedCount,1);a.equal(t.pending,true);a.ok(t.events.some(e=>e.reason==='superseded'));
 });
