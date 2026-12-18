@@ -149,3 +149,19 @@ test('completed Clear cannot authorize a retained callback',async()=>{
   await ready(r);a.equal((await r.service.clear()).status,'CLEARED');
   a.throws(retained,/PERMIT_CLOSED/);a.equal(r.counts().clears,1);
 });
+
+for(const stage of ['inspect','exchange'])test('pre-apply hung '+stage+' times out and late completion cannot authorize mutation',async()=>{
+  const entered=gate(),release=gate();let fire,armed=false;
+  const hold=()=>{if(armed){entered.open();return release.promise;}};
+  const r=rig({timers:{setTimer:f=>{fire=f;return 1;},clearTimer:()=>{}},
+    inspect:stage==='inspect'?hold:undefined,
+    response:stage==='exchange'?async(p,pub,q)=>{await hold();return p.current(pub,{nonce:q.request_nonce});}:undefined});
+  await ready(r);armed=true;fire=null;
+  const pending=stage==='inspect'?r.service.inspect():r.service.sync();
+  await entered.promise;
+  a.equal(typeof fire,'function','pre-apply port must have a deadline');
+  fire();a.equal((await pending).error,'LIFECYCLE_TIMEOUT');
+  a.equal(r.service.view().canSync,false);a.equal(r.service.view().canClear,false);
+  release.open();await tick();await tick();noMutation(r);
+  a.equal(r.service.view().canSync,false);a.equal(r.service.view().canClear,false);
+});
