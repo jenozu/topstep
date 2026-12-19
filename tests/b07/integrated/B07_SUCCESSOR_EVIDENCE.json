@@ -3,7 +3,7 @@
   "repository": "jenozu/topstep",
   "branch": "qa/b07-adapter-bindings-successor",
   "base": "42dc89c9e7eb081ba95ab27ad1b3aa40a00948df",
-  "implementationCommit": "6a39cbb",
+  "implementationCommit": "pending-local-commit",
   "priorImplementationCommit": "bc5d19f4995ede6ad516dad409dbfab793323915",
   "preservedEvidenceCommit": "ae8d09df07bf026169fd1ef12abcd052e93d090a",
   "producerCandidate": "d64969a27bc726b88d56b6c8519c505745484380",
@@ -35,7 +35,9 @@
     "tests/b07/integrated/raw-evidence/b06-b07-dynamic-rerun.log",
     "tests/b07/integrated/owner-gated-adapter.cjs",
     "tests/b07/integrated/owner-gated-adapter.test.cjs",
-    "tests/b07/integrated/raw-evidence/owner-gated-adapter.log"
+    "tests/b07/integrated/raw-evidence/owner-gated-adapter.log",
+    "tests/b07/integrated/dynamic_bridge.py",
+    "tests/b07/integrated/raw-evidence/owner-gated-adapter-seven.log"
   ],
   "focusedTests": [
     {
@@ -118,6 +120,27 @@
       ],
       "evidenceLog": "tests/b07/integrated/raw-evidence/owner-gated-adapter.log",
       "sha256": "2861e61d0d36573605edbe60499845c9e74cff888fd8e97a744981930b061a10"
+    },
+    {
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/trade-alerts-producer node --test tests/b07/integrated/owner-gated-adapter.test.cjs",
+      "result": "1 passed, 0 failed, 0 skipped; all 26 variants across all 12 gated case families exercised",
+      "producerSha": "d64969a27bc726b88d56b6c8519c505745484380",
+      "newlyImplementedCases": [
+        "A01",
+        "A02",
+        "A06",
+        "A13",
+        "A15",
+        "T09",
+        "T14"
+      ],
+      "observations": [
+        "A06 raw parser mutations returned producer errors for duplicate keys, unknown schema, unknown field, nonfinite number, depth, and size.",
+        "Signed envelope mutations were rejected by the consumer with fail-closed diagnostics; no chart mutations occurred.",
+        "T14 restart mutation stopped with CURRENTNESS_CHECK_REQUIRED; no chart mutation occurred."
+      ],
+      "evidenceLog": "tests/b07/integrated/raw-evidence/owner-gated-adapter-seven.log",
+      "sha256": "ab38f595fa618986491aaae3240f06da23b19e3dd731f0a1367aeec32ab652f0"
     }
   ],
   "f10Boundary": {
@@ -222,22 +245,14 @@
     }
   },
   "remainingGates": {
-    "unbound": [
-      "A01",
-      "A02",
-      "A06",
-      "A13",
-      "A15",
-      "T09",
-      "T14"
-    ],
+    "unbound": [],
     "demonstratedBoundaryGap": [],
     "reasons": {
       "P05/P08": "Real local dynamic bindings now pass against the approved producer/consumer pair; they are not yet represented by the coordinator-owned full 12-gate adapter required by the frozen 130-variant runner.",
       "F04": "Real local dynamic owned-remove fault binding passes with one post-mutation remove and pending journal; full gated-candidate adapter still requires owner-supplied prepareVariant/executeVariant.",
       "F09": "Real local dynamic explicit recovery binding passes after reload with fresh IDs and final proof; full gated-candidate adapter still requires owner-supplied prepareVariant/executeVariant.",
       "combinedCandidate": "No frozen paired candidate; combined_candidate remains null and the preflight correctly refuses full acceptance.",
-      "ownerAdapter": "Implemented and verified for P05/P08/F04/F09/F10. A01/A02/A06/A13/A15/T09/T14 still require producer-side variant injection through the exact cross-language bridge; no adapter bypass or expected-trace substitution was introduced."
+      "ownerAdapter": "All 12 gated case families now have actual prepareVariant/executeVariant coverage through the approved producer bridge; the paired combined candidate remains null, so freeze and full acceptance remain blocked."
     },
     "reconciledDrawingBehavior": {
       "observedContextOnly": "8 owned session lines in F10/current-context synthetic trace",

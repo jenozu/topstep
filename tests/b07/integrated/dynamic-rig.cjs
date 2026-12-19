@@ -44,7 +44,7 @@ async function dynamicRig(){
  const ready=async()=>{a.equal((await service.pair()).status,'PAIRED');a.equal((await service.inspect()).status,'READY');};
  const action=async(options={})=>{gesture=true;try{return await service.sync(options);}finally{gesture=false;}};
  const trace=async(result)=>({result,view:service.view(),events,lockEvents:[...lockEvents],protectedBefore:protectedDrawings,protectedAfter:chart.userSetSnapshot(),ownedCount:chart.ownedList().length,pending:store.saved?.pending??null,forbidden:chart.S.forbidden,networkAttempts:net.external+net.listeners-startNet,producer:await call('stats'),sensitiveWrites:store.sensitive});
-  return {ready,action,trace,chart,service,makeService,events,lockEvents,init,close,hook:f=>hook=f,clock:async w=>{await call('clock',{wall:w});wall=w;},invalidate:()=>call('invalidate'),supersede:async()=>{const x=await call('supersede');wall=x.wall;return x;},reload:(keepOwned=false)=>chart.reload(keepOwned),armInject:list=>chart.armInject(list),clearInject:()=>chart.clearInject(),setFailure:f=>chart.setFailure(f)};
+  return {ready,action,trace,chart,service,makeService,events,lockEvents,init,close,hook:f=>hook=f,clock:async w=>{await call('clock',{wall:w});wall=w;},setVariant:variant=>call('set_variant',{variant}),invalidate:()=>call('invalidate'),supersede:async()=>{const x=await call('supersede');wall=x.wall;return x;},reload:(keepOwned=false)=>chart.reload(keepOwned),armInject:list=>chart.armInject(list),clearInject:()=>chart.clearInject(),setFailure:f=>chart.setFailure(f)};
  }catch(e){close();throw e;}
 }
 module.exports={dynamicRig};

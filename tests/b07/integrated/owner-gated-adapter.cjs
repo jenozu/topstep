@@ -20,6 +20,14 @@ function adapterFor(r){
         a.equal((await r.action()).status,'SYNCED',variantId);
       }else if(caseId==='F10'){
         await r.ready();
+      }else if(['A01','A02','A06','A13','A15','T09','T14'].includes(caseId)){
+        await r.ready();
+        await r.setVariant(variantId);
+        if(caseId==='T14'){
+          a.equal((await r.action()).status,'SYNCED',variantId);
+          r.reload();
+          a.equal((await r.service.inspect()).status,'READY');
+        }
       }else throw Error('OWNER_ADAPTER_UNSUPPORTED_CASE:'+caseId);
       if(caseId==='P08')a.equal((await r.action({categories:['london']})).status,'SYNCED');
       if(caseId==='F04')r.armInject([{kind:'remove',nth:1,throwAfter:true}]);
@@ -40,6 +48,12 @@ function adapterFor(r){
         const t=await trace(r,ownerResult);
         t.loser=loser;t.loserMutations=r.chart.S.raw.filter(e=>e.actor==='loser');
         return t;
+      }
+      if(['A01','A02','A06','A13','A15','T09','T14'].includes(caseId)){
+        let result;
+        try{result=await r.action();}
+        catch(error){result={status:'REJECTED',error:String(error.message||error)};}
+        return trace(r,result);
       }
       throw Error('OWNER_ADAPTER_UNSUPPORTED_CASE:'+caseId+':'+variantId);
     }

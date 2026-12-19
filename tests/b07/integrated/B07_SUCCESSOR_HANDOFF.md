@@ -76,3 +76,30 @@ The independent inventory remains structurally complete at **54 scenarios / 130 
 Implemented [`owner-gated-adapter.cjs`](owner-gated-adapter.cjs) with persistent coverage in [`owner-gated-adapter.test.cjs`](owner-gated-adapter.test.cjs). It supplies real `prepareVariant` and `executeVariant` functions through `gated-candidate.bind` for P05, P08, F04, F09, and F10 using the approved producer checkout and the actual synthetic lifecycle. The adapter test passed **1/1** (five gated variants, zero boundary issues). Sanitized evidence is [`raw-evidence/owner-gated-adapter.log`](raw-evidence/owner-gated-adapter.log), SHA-256 `2861e61d0d36573605edbe60499845c9e74cff888fd8e97a744981930b061a10`.
 
 The remaining seven gated cases—A01, A02, A06, A13, A15, T09, and T14—require producer-side variant injection through the exact cross-language bridge for malformed envelopes, historical/reconstructed publications, deadline mutations, identity/request mismatches, sidecar changes, and restart provenance. I did not substitute expected traces, reuse a differently pinned fixture as if it were the approved pair, or weaken the independent oracle. Therefore the full 12-case owner adapter, paired-candidate freeze, and 130-variant execution remain blocked by the exact producer-variant bridge and the still-null `combined_candidate` manifest.
+
+
+## Seven remaining gated bindings — bridge implementation
+
+The synthetic cross-language bridge now exposes a disabled-by-default `set_variant` control. It is test-only, process-local, and selected only by the owner adapter. The pinned Trade Alerts producer checkout itself was not modified. Request-byte mutations exercise the producer's actual strict parser for A06; signed response mutations use the pinned producer's own signing function and private test key so the consumer sees authentic producer-signed malformed or inconsistent envelopes. No expected traces, alternate fixtures, production flags, network paths, or oracle changes were introduced.
+
+Implemented actual `prepareVariant`/`executeVariant` coverage for all seven previously unbound case families:
+
+- **A01:** historical-purpose and historical/retimestamped current-envelope mutations.
+- **A02:** expired signed replay, reconstructed envelope without signature, and manual snapshot replay.
+- **A06:** duplicate JSON keys, unknown schema, unknown field, nonfinite value, excessive depth, and oversized bytes through raw producer parsing.
+- **A13:** original/server, provider, completed, and response deadline mutations.
+- **A15:** publication, session, contract, audience, and request nonce mismatches.
+- **T09:** missing, mismatched, and unverified sidecars plus historical-purpose separation.
+- **T14:** changed final value after chart reload/restart, followed by currentness verification.
+
+The expanded test passed:
+
+```text
+B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/trade-alerts-producer node --test tests/b07/integrated/owner-gated-adapter.test.cjs
+1 passed, 0 failed, 0 skipped
+26 variants across all 12 gated case families exercised
+```
+
+Sanitized output is [`raw-evidence/owner-gated-adapter-seven.log`](raw-evidence/owner-gated-adapter-seven.log), SHA-256 `ab38f595fa618986491aaae3240f06da23b19e3dd731f0a1367aeec32ab652f0`. All variants returned `RAW_OBSERVED_NOT_ACCEPTED` with no boundary issues, zero network attempts, zero sensitive writes, and no protected-drawing changes. Representative fail-closed observations include producer parser errors for every A06 malformed input, consumer rejection of signed metadata/deadline/identity/sidecar mutations, and `CURRENTNESS_CHECK_REQUIRED` for T14 after restart.
+
+The seven case families are no longer unbound at the adapter level. Freeze is still not eligible: `combined_candidate` remains null, so the runner must continue to reject preflight and the complete 54-scenario/130-variant acceptance run must not be claimed until the coordinator supplies the exact paired candidate manifest.
