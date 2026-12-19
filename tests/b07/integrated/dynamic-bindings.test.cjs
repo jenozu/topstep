@@ -39,3 +39,54 @@ test('F10 gated distinct services',async()=>{
  a.equal(t.trace.loserMutations.length,0);
  console.log('B07_F10_GATED '+JSON.stringify({classification:t.classification,loser:t.trace.loser,owner:t.trace.result,loserMutations:0}));
 });
+
+test('P05 category hide removes only owned lines outside the selected category',async()=>{
+ const r=await dynamicRig();try{
+  await r.ready();a.equal((await r.action()).status,'SYNCED');
+  const before=r.chart.ownedList().map(x=>x.id);const out=await r.action({categories:['london']});
+  const t=await r.trace(out);
+  a.equal(out.status,'SYNCED');a.equal(t.ownedCount,2);a.equal(t.pending,false);
+  a.deepEqual(t.protectedAfter,protectedDrawings);a.deepEqual(t.forbidden,[]);a.equal(t.networkAttempts,0);
+  a.equal(t.events.filter(e=>e.type==='mutation'&&e.kind==='remove').length,6);
+  a.deepEqual(r.chart.ownedList().map(x=>x.id).sort(),before.filter(id=>r.chart.owned(id)).sort());
+  console.log('B07_P05_TRACE '+JSON.stringify({result:out,ownedCount:t.ownedCount,removed:6}));
+ }finally{r.close();}
+});
+
+test('P08 category restore creates only the previously hidden owned lines',async()=>{
+ const r=await dynamicRig();try{
+  await r.ready();a.equal((await r.action()).status,'SYNCED');
+  a.equal((await r.action({categories:['london']})).status,'SYNCED');
+  const before=r.chart.ownedList().map(x=>x.id),eventMark=r.events.length;const out=await r.action();const t=await r.trace(out);
+  a.equal(out.status,'SYNCED');a.equal(t.ownedCount,8);a.equal(t.pending,false);
+  a.deepEqual(t.protectedAfter,protectedDrawings);a.equal(t.networkAttempts,0);
+  a.equal(t.events.slice(eventMark).filter(e=>e.type==='mutation'&&e.kind==='create').length,6);
+  a.equal(before.length,2);console.log('B07_P08_TRACE '+JSON.stringify({result:out,ownedCount:t.ownedCount,created:6}));
+ }finally{r.close();}
+});
+
+test('F04 first owned remove fault leaves pending journal and stops later removals',async()=>{
+ const r=await dynamicRig();try{
+  await r.ready();a.equal((await r.action()).status,'SYNCED');
+  r.armInject([{kind:'remove',nth:1,throwAfter:true}]);
+  const out=await r.action({categories:['london']});const t=await r.trace(out);
+  a.equal(out.status,'STOPPED');a.equal(t.ownedCount,7);a.equal(t.pending,true);
+  a.equal(t.events.filter(e=>e.type==='mutation'&&e.kind==='remove').length,1);
+  a.deepEqual(t.protectedAfter,protectedDrawings);a.deepEqual(t.forbidden,[]);a.equal(t.networkAttempts,0);
+  console.log('B07_F04_TRACE '+JSON.stringify({result:out,ownedCount:t.ownedCount,removeMutations:1,pending:t.pending}));
+ }finally{r.close();}
+});
+
+test('F09 explicit recovery after reload creates fresh IDs and proves final state',async()=>{
+ const r=await dynamicRig();try{
+  await r.ready();a.equal((await r.action()).status,'SYNCED');
+  const oldIds=r.chart.ownedList().map(x=>x.id).sort();r.reload();
+  a.equal((await r.service.inspect()).status,'READY');const eventMark=r.events.length;
+  const out=await r.action({recovery:true});const t=await r.trace(out);
+  const freshIds=r.chart.ownedList().map(x=>x.id).sort();
+  a.equal(out.status,'SYNCED');a.equal(t.ownedCount,8);a.equal(t.pending,false);
+  a.equal(freshIds.some((id,i)=>id!==oldIds[i]),true);a.deepEqual(t.protectedAfter,protectedDrawings);
+  a.equal(t.events.slice(eventMark).filter(e=>e.type==='mutation'&&e.kind==='create').length,8);a.equal(t.networkAttempts,0);
+  console.log('B07_F09_TRACE '+JSON.stringify({result:out,oldIds,freshIds,ownedCount:t.ownedCount}));
+ }finally{r.close();}
+});

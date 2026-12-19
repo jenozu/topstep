@@ -1,0 +1,56 @@
+B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/trade-alerts-producer
+producer_sha=d64969a27bc726b88d56b6c8519c505745484380
+consumer_pre_run=b438a75d9e9286f5298d15585145564f7e5fd88e
+
+TAP version 13
+# B07_F10_TRACE {"loser":{"status":"STOPPED","error":"ANOTHER_ACTION","current":false},"loserEventDelta":0,"owner":{"status":"SYNCED","current":true},"ownedCount":8}
+# Subtest: F10.concurrent_sync_loser: actual manual service rejects overlapping gesture
+ok 1 - F10.concurrent_sync_loser: actual manual service rejects overlapping gesture
+  ---
+  duration_ms: 579.103186
+  type: 'test'
+  ...
+# B07_F10_GATED {"classification":"RAW_OBSERVED_NOT_ACCEPTED","loser":{"status":"STOPPED","error":"CURRENTNESS_CHECK_REQUIRED","current":false},"owner":{"status":"SYNCED","current":true},"loserMutations":0}
+# Subtest: F10 gated distinct services
+ok 2 - F10 gated distinct services
+  ---
+  duration_ms: 546.67361
+  type: 'test'
+  ...
+# B07_P05_TRACE {"result":{"status":"SYNCED","current":true},"ownedCount":2,"removed":6}
+# Subtest: P05 category hide removes only owned lines outside the selected category
+ok 3 - P05 category hide removes only owned lines outside the selected category
+  ---
+  duration_ms: 555.216852
+  type: 'test'
+  ...
+# B07_P08_TRACE {"result":{"status":"SYNCED","current":true},"ownedCount":8,"created":6}
+# Subtest: P08 category restore creates only the previously hidden owned lines
+ok 4 - P08 category restore creates only the previously hidden owned lines
+  ---
+  duration_ms: 579.028101
+  type: 'test'
+  ...
+# B07_F04_TRACE {"result":{"status":"STOPPED","error":"SYNC_PLATFORM_CALL_FAILED","current":false},"ownedCount":7,"removeMutations":1,"pending":true}
+# Subtest: F04 first owned remove fault leaves pending journal and stops later removals
+ok 5 - F04 first owned remove fault leaves pending journal and stops later removals
+  ---
+  duration_ms: 534.508122
+  type: 'test'
+  ...
+# B07_F09_TRACE {"result":{"status":"SYNCED","current":true},"oldIds":["owned-1","owned-2","owned-3","owned-4","owned-5","owned-6","owned-7","owned-8"],"freshIds":["owned-10","owned-11","owned-12","owned-13","owned-14","owned-15","owned-16","owned-9"],"ownedCount":8}
+# Subtest: F09 explicit recovery after reload creates fresh IDs and proves final state
+ok 6 - F09 explicit recovery after reload creates fresh IDs and proves final state
+  ---
+  duration_ms: 562.602504
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3486.436207

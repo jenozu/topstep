@@ -143,7 +143,7 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       const token=epoch,bound=copy(scope),instance=pair.expected.instance_id;
       const first=await boundedRead(async()=>{await checkScope(bound);active(token);return request(bound,token,null);});
       // original: the producer lease, never moved. validUntil: end of the latest response.
-      const original=first.plan.payload.expiresAt,target={event:first.event,snapshot_id:first.plan.meta.snapshot_id,digest:first.plan.meta.digest,categories:categories??null,recovery};
+      const original=first.plan.payload.expiresAt,target={event:first.event,snapshot_id:first.plan.meta.snapshot_id,digest:first.plan.meta.digest};
       let checks=0,validUntil=Math.min(original,first.plan.response.expiresAt),failed=null,permitOpen=true;
       const recheck=async()=>{
         try{
