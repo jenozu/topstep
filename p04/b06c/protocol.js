@@ -12,7 +12,7 @@ const fingerprint=e=>canonical({meta:e.meta,payload:e.payload,states:e.states,un
 const sessionCats=['prior-day','london','overnight','premarket'];
 // All ports are synthetic injections. The old PR4 createConsumer/controller must NOT be wired here.
 // A successful mock lifecycle port must call recheck immediately before EACH mutation boundary.
-// Optional port members: inspect, invalidate, disconnect, abort, current (see lifecycle.js).
+  // Optional port members: inspect, hide, restore, invalidate, disconnect, abort, current (see lifecycle.js).
 function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal,nonceFactory=()=>randomBytes(24).toString('base64url'),
   applyTimeoutMs=10000,setTimer=setTimeout,clearTimer=clearTimeout}){
   need([clock,openMockPair,inspectChart,readJournal,nonceFactory,lifecycle?.apply,lifecycle?.clear].every(f=>typeof f==='function'),'MISSING_MOCK_PORT');
@@ -128,12 +128,15 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       if(lifecycle.inspect){
         const r=await bounded(()=>lifecycle.inspect());
         need(epoch===token,'PAIRING_LOST');
-        need(r?.status==='READY',r?.status==='RESTORE_REQUIRED'?'RESTORE_REQUIRED':'LIFECYCLE_INSPECT_FAILED');
+        need(r?.status==='READY'||r?.status==='RESTORE_REQUIRED',r?.status==='RESTORE_REQUIRED'?'RESTORE_REQUIRED':'LIFECYCLE_INSPECT_FAILED');
       }
       scope=seen;clearScope=seen;
-      return {status:'READY',current:false};
+      return {status:'READY',recoveryRequired:false,current:false};
     }),
-    sync:()=>guarded(async()=>{
+    sync:(options={})=>guarded(async()=>{
+      const categories=options?.categories;
+      const recovery=options?.recovery===true;
+      if(recovery)need(typeof lifecycle.restore==='function','RESTORE_PORT_REQUIRED');
       phase='checking';
       need(!unsettled,'LIFECYCLE_UNSETTLED');
       need(pair,'PAIRING_REQUIRED');need(scope,'INSPECT_REQUIRED');
@@ -163,7 +166,8 @@ function createManualSync({clock,openMockPair,inspectChart,lifecycle,readJournal
       try{
         // No direct drawing call. Only the future corrected B06-B port may consume this permit.
         const event={instance_id:instance,event_seq:first.event,invalidated:false,snapshot_id:target.snapshot_id};
-        r=await bounded(()=>lifecycle.apply({plan:copy(first.plan),scope:copy(bound),event,recheck}),
+        const port=recovery?lifecycle.restore:(categories?lifecycle.hide??lifecycle.apply:lifecycle.apply);
+        r=await bounded(()=>port({plan:copy(first.plan),scope:copy(bound),categories,event,recheck}),
           ()=>{permitOpen=false;lifecycle.abort?.();});
       }finally{permitOpen=false;}
       // Report the refusal that actually stopped the port.

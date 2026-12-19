@@ -1,1 +1,118 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Live First — synthetic drawings</title><link rel="stylesheet" href="demo.css"><main><h1>MNQ drawing synchronization</h1><p>OFFLINE SYNTHETIC FIXTURE — no TopstepX connection. All lines are references, not actual orders.</p><p>MNQZ26 · SYNTH:MNQ:2026-12 · trading date 2026-12-10</p><label><input type="checkbox" id="enable"> Enable synthetic drawing synchronization</label><p><label>Fixture clock <input id="clock" value="2026-12-10T14:28:00Z"></label></p><label>Import validated synthetic projection <input type="file" id="file" accept=".json"></label><p><button id="apply">Apply snapshot</button> <button id="refresh">Refresh</button> <button id="clear">Clear assistant drawings</button></p><fieldset id="categories"><legend>Categories (label conventions)</legend></fieldset><p id="status" role="status">Disabled</p><div id="chart" aria-label="Synthetic chart lines"></div><pre id="list"></pre></main><script src="sync.js"></script><script src="demo.js"></script></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>TradeBrain — Offline Synthetic Preview</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">TRADEBRAIN / OWNER REVIEW</p>
+        <h1>Offline synthetic premarket desk</h1>
+        <p class="lede">A runnable, fixture-backed dashboard for SNR, session context, premarket reporting, and drawing lifecycle review.</p>
+      </div>
+      <div class="safety-badge"><span></span> Offline synthetic only</div>
+    </header>
+
+    <section class="notice">
+      <strong>Safety boundary</strong>
+      <span>No provider, account, order, extension, socket, or TopstepX connection is enabled. Chart lines are in-memory references only.</span>
+    </section>
+
+    <section class="toolbar card">
+      <div class="toolbar-main">
+        <div>
+          <p class="section-kicker">Synthetic session</p>
+          <h2 id="instrument-title">MNQZ26 · SYNTH:MNQ:2026-12</h2>
+          <p id="session-meta" class="muted">Loading accepted synthetic fixture…</p>
+        </div>
+        <div class="actions">
+          <button id="load-fixture" class="button secondary">Load fixture</button>
+          <button id="refresh-report" class="button primary">Refresh synthetic report</button>
+          <button id="advance-clock" class="button secondary">Advance 30s</button>
+        </div>
+      </div>
+      <div class="clock-row">
+        <label for="clock">Fixture clock</label>
+        <input id="clock" value="2026-12-10T14:28:00Z" aria-label="Fixture clock">
+        <span id="status" class="status">Loading</span>
+      </div>
+    </section>
+
+    <section class="grid-two">
+      <article class="card report-card">
+        <div class="card-heading">
+          <div>
+            <p class="section-kicker">Premarket report</p>
+            <h2 id="report-title">Synthetic manual example</h2>
+          </div>
+          <span id="setup-state" class="pill neutral">Pending</span>
+        </div>
+        <div class="report-grid">
+          <div><span>HTF context</span><strong id="htf-context">—</strong></div>
+          <div><span>LTF momentum</span><strong id="ltf-momentum">—</strong></div>
+          <div><span>Alignment</span><strong id="alignment">—</strong></div>
+          <div><span>Analysis origin</span><strong id="analysis-origin">—</strong></div>
+        </div>
+        <div class="scenario" id="scenario-panel">
+          <div class="scenario-top"><span>Preferred scenario</span><strong id="scenario-direction">—</strong></div>
+          <p id="scenario-copy">Waiting for the synthetic fixture.</p>
+          <div class="scenario-tags" id="scenario-tags"></div>
+        </div>
+      </article>
+
+      <article class="card levels-card">
+        <div class="card-heading">
+          <div>
+            <p class="section-kicker">Session levels</p>
+            <h2>Context lines</h2>
+          </div>
+          <span id="level-count" class="pill neutral">0 levels</span>
+        </div>
+        <div id="levels" class="levels-list"><p class="muted">No fixture loaded.</p></div>
+      </article>
+    </section>
+
+    <section class="card snr-card">
+      <div class="card-heading">
+        <div>
+          <p class="section-kicker">Signed SNR snapshot</p>
+          <h2>Multi-timeframe context</h2>
+        </div>
+        <span class="pill blue">Fixture-backed</span>
+      </div>
+      <div id="snr-grid" class="snr-grid"></div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="card-heading">
+        <div>
+          <p class="section-kicker">Drawing review</p>
+          <h2>In-memory synthetic chart</h2>
+        </div>
+        <span id="drawing-mode" class="pill neutral">Sync disabled</span>
+      </div>
+      <div class="drawing-controls">
+        <label class="toggle"><input type="checkbox" id="enable"> <span>Enable synthetic drawing sync</span></label>
+        <label for="file" class="file-label">Import validated projection <input type="file" id="file" accept=".json"></label>
+        <button id="apply" class="button primary">Apply snapshot</button>
+        <button id="refresh" class="button secondary">Refresh lines</button>
+        <button id="clear" class="button danger">Clear assistant lines</button>
+      </div>
+      <fieldset id="categories" class="categories"><legend>Visible categories</legend></fieldset>
+      <div id="chart" aria-label="Synthetic chart lines"><div class="chart-empty">Load the fixture and enable sync to render assistant lines.</div></div>
+      <div class="chart-footer"><span id="line-summary">Manual user line remains separate from assistant-owned lines.</span><pre id="list"></pre></div>
+    </section>
+
+    <footer>
+      <span>Preview scope: synthetic fixture / local browser / no live connectivity</span>
+      <span id="last-refresh">Not refreshed</span>
+    </footer>
+  </main>
+  <script src="sync.js"></script>
+  <script src="demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+{
+  "task": "B07 integrated safety-test adapter bindings",
+  "repository": "jenozu/topstep",
+  "branch": "qa/b07-adapter-bindings-successor",
+  "base": "42dc89c9e7eb081ba95ab27ad1b3aa40a00948df",
+  "implementationCommit": "71906e4b0beb06d8f6f6ece2985c57520b30eef2",
+  "priorImplementationCommit": "bc5d19f4995ede6ad516dad409dbfab793323915",
+  "preservedEvidenceCommit": "ae8d09df07bf026169fd1ef12abcd052e93d090a",
+  "producerCandidate": "d64969a27bc726b88d56b6c8519c505745484380",
+  "tradeBrainPR13Updated": "0880f05feb8dac2762570e983df46ca8b836dcb9",
+  "tradeBrainOracle": "d0ed49af16b4f651b5986b01dddebb6463dfb469",
+  "topstepConsumerBaseline": "42dc89c9e7eb081ba95ab27ad1b3aa40a00948df",
+  "topstepPriorAdapterHead": "9e7216a454c05ea55e10a0c9299ab5c22033d4be",
+  "inventory": {
+    "scenarios": 54,
+    "variants": 130,
+    "bounded": 42,
+    "gated": 12,
+    "combinedCandidateFrozen": false
+  },
+  "changedFiles": [
+    "tests/b07/integrated/b07-a-bindings.cjs",
+    "tests/b07/integrated/b07-a-runtime-bindings.py",
+    "tests/b07/integrated/b07-c-boundary-probes.cjs",
+    "tests/b07/integrated/b07-c-raw-parser.py",
+    "tests/b07/integrated/dynamic-f10-adapter.cjs",
+    "tests/b07/integrated/dynamic-rig.cjs",
+    "tests/b07/integrated/raw-evidence/focused-rerun.log",
+    "tests/b07/integrated/B07_SUCCESSOR_EVIDENCE.json",
+    "tests/b07/integrated/B07_SUCCESSOR_HANDOFF.md",
+    "docs/B07_ADAPTER_BINDINGS_HANDOFF.md",
+    "tests/b07/integrated/raw-evidence/corrected-t09-b06-rerun.log",
+    "p04/b06c/protocol.js",
+    "tests/b07/integrated/dynamic-bindings.test.cjs",
+    "tests/b07/integrated/raw-evidence/b06-b07-dynamic-rerun.log",
+    "tests/b07/integrated/owner-gated-adapter.cjs",
+    "tests/b07/integrated/owner-gated-adapter.test.cjs",
+    "tests/b07/integrated/raw-evidence/owner-gated-adapter.log",
+    "tests/b07/integrated/dynamic_bridge.py",
+    "tests/b07/integrated/raw-evidence/owner-gated-adapter-seven.log"
+  ],
+  "focusedTests": [
+    {
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969a B07_PYTHON=/home/ubuntu/work/trade-assignment/b07-venv/bin/python node --test tests/b07/integrated/dynamic-bindings.test.cjs",
+      "result": "2 passed, 0 failed",
+      "observations": [
+        "F10 direct: loser STOPPED/ANOTHER_ACTION, owner SYNCED, ownedCount 8.",
+        "F10 gated: loser STOPPED/CURRENTNESS_CHECK_REQUIRED, owner SYNCED, loserMutations 0."
+      ]
+    },
+    {
+      "command": "node inline runner requiring tests/b07/integrated/b07-a-bindings.cjs",
+      "result": "19/19 observed; boundary_gaps=0",
+      "observations": [
+        "A01: all three STOPPED with zero calls; UNKNOWN_SCHEMA_OR_PURPOSE, EXPIRED_RESPONSE, SERVER_LEASE_EXPIRED.",
+        "A02: all three STOPPED with zero calls; EXPIRED_RESPONSE, INVALID_ENVELOPE_FIELDS, SIGNATURE_INVALID.",
+        "A13: all four STOPPED with zero calls; PAYLOAD_EXPIRY_NOT_ORIGINAL, ORIGINAL_EXPIRY_MISMATCH, ORIGINAL_EXPIRY_MISMATCH, PROVIDER_EXPIRED.",
+        "A15: all five STOPPED with zero calls; SIGNATURE_INVALID, EXACT_IDENTITY_MISMATCH, EXACT_IDENTITY_MISMATCH, AUDIENCE_MISMATCH, NONCE_MISMATCH.",
+        "T09 missing_sidecar and mismatched_sidecar STOPPED/CONTEXT_NOT_ELIGIBLE; unverified_coverage STOPPED/READINESS_INCONSISTENT.",
+        "T09 historical_analysis_visible used purpose historical_report and STOPPED/UNKNOWN_SCHEMA_OR_PURPOSE with callsDelta 0 and ownedMutation false; no boundary gap."
+      ]
+    },
+    {
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969a /home/ubuntu/work/trade-assignment/b07-venv/bin/python tests/b07/integrated/b07-a-runtime-bindings.py",
+      "result": "3 passed, 0 failed",
+      "observations": [
+        "A01 historical/relabelled current rejected.",
+        "A02 reconstructed/retimestamped context rejected.",
+        "T09 missing/inconsistent sidecar rejected; inconsistent coverage code observed as COVERAGE."
+      ]
+    },
+    {
+      "command": "node inline runner requiring tests/b07/integrated/b07-c-boundary-probes.cjs",
+      "result": "1 observed fail-closed boundary",
+      "observation": "T14.changed_final_value_after_restart => STOPPED/FINAL_CONSISTENCY_UNPROVEN, callsDelta 0, pending false."
+    },
+    {
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969a /home/ubuntu/work/trade-assignment/b07-venv/bin/python tests/b07/integrated/b07-c-raw-parser.py",
+      "result": "3 passed, 0 failed",
+      "observations": [
+        "Duplicate keys rejected as DUPLICATE_KEY.",
+        "Excessive depth and oversized bytes rejected as DEPTH and SIZE.",
+        "Nonfinite number and noncanonical JSON rejected as NUMBER and NONCANONICAL_REQUEST."
+      ]
+    },
+    {
+      "command": "node --check focused JavaScript files; python3 -m py_compile focused Python files and dynamic_bridge.py",
+      "result": "all syntax checks passed"
+    },
+    {
+      "command": "node --test tests/b06b-lifecycle.test.js tests/b06b-fix.test.js tests/b06-integration.test.js tests/b06c-interface.test.js",
+      "result": "111 passed, 0 failed, 0 skipped",
+      "evidenceLog": "tests/b07/integrated/raw-evidence/corrected-t09-b06-rerun.log",
+      "sha256": "7b673114f249243893454185e8867472785097f8501e1777974b98858769674f"
+    },
+    {
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/trade-alerts-producer node --test tests/b07/integrated/dynamic-bindings.test.cjs",
+      "result": "6 passed, 0 failed, 0 skipped",
+      "producerSha": "d64969a27bc726b88d56b6c8519c505745484380",
+      "observations": [
+        "P05 category hide: 6 owned removals, 2 retained London lines.",
+        "P08 category restore: 6 fresh creations, 8 owned lines.",
+        "F04 first owned remove throws after mutation: one remove, 7 residual owned lines, pending journal true.",
+        "F09 explicit recovery after reload: 8 fresh IDs, old IDs not adopted, pending false.",
+        "F10 direct and gated concurrency checks passed."
+      ],
+      "evidenceLog": "tests/b07/integrated/raw-evidence/b06-b07-dynamic-rerun.log",
+      "sha256": "635df4bed6274ad5d142cd9219b14b389c70d61fa35f7d6d843aa2f68a15c595"
+    },
+    {
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/trade-alerts-producer node --test tests/b07/integrated/owner-gated-adapter.test.cjs",
+      "result": "1 passed, 0 failed, 0 skipped; five owner-gated variants exercised",
+      "producerSha": "d64969a27bc726b88d56b6c8519c505745484380",
+      "cases": [
+        "P05",
+        "P08",
+        "F04",
+        "F09",
+        "F10"
+      ],
+      "evidenceLog": "tests/b07/integrated/raw-evidence/owner-gated-adapter.log",
+      "sha256": "2861e61d0d36573605edbe60499845c9e74cff888fd8e97a744981930b061a10"
+    },
+    {
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/trade-alerts-producer node --test tests/b07/integrated/owner-gated-adapter.test.cjs",
+      "result": "1 passed, 0 failed, 0 skipped; all 26 variants across all 12 gated case families exercised",
+      "producerSha": "d64969a27bc726b88d56b6c8519c505745484380",
+      "newlyImplementedCases": [
+        "A01",
+        "A02",
+        "A06",
+        "A13",
+        "A15",
+        "T09",
+        "T14"
+      ],
+      "observations": [
+        "A06 raw parser mutations returned producer errors for duplicate keys, unknown schema, unknown field, nonfinite number, depth, and size.",
+        "Signed envelope mutations were rejected by the consumer with fail-closed diagnostics; no chart mutations occurred.",
+        "T14 restart mutation stopped with CURRENTNESS_CHECK_REQUIRED; no chart mutation occurred."
+      ],
+      "evidenceLog": "tests/b07/integrated/raw-evidence/owner-gated-adapter-seven.log",
+      "sha256": "ab38f595fa618986491aaae3240f06da23b19e3dd731f0a1367aeec32ab652f0"
+    }
+  ],
+  "f10Boundary": {
+    "syntheticOnly": true,
+    "producerInstances": 2,
+    "sharedRuntimePublication": true,
+    "sharedChartJournalWriterLock": true,
+    "lockEvents": [
+      "candidate inspect granted",
+      "loser inspect granted",
+      "candidate sync lock granted",
+      "loser sync lock denied (granted:false)"
+    ],
+    "loserState": {
+      "freshness": "unavailable",
+      "current": false,
+      "pending": false
+    },
+    "ownerState": {
+      "freshness": "fresh",
+      "current": true,
+      "pending": false
+    },
+    "loserStatus": "STOPPED",
+    "underlyingOrOuterDiagnosticObserved": "CURRENTNESS_CHECK_REQUIRED",
+    "loserMutationCount": 0,
+    "networkAttempts": 0,
+    "sensitiveWrites": 0,
+    "ownerStatus": "SYNCED",
+    "ownerOwnedLineCount": 8,
+    "acceptanceClassification": "RAW_OBSERVED_NOT_ACCEPTED"
+  },
+  "rawEvidence": {
+    "path": "tests/b07/integrated/raw-evidence/corrected-t09-b06-rerun.log",
+    "sha256": "7b673114f249243893454185e8867472785097f8501e1777974b98858769674f",
+    "containsSecrets": false,
+    "supersedes": "tests/b07/integrated/raw-evidence/focused-rerun.log for corrected T09 classification; prior file retained as historical evidence"
+  },
+  "executionProvenance": {
+    "focusedDynamic6of6": {
+      "environment": "local cloud sandbox",
+      "commit": "3d402100d702f4d720b80cf7ab570622c02b88e3",
+      "result": "2/2 focused F10 plus 4/4 previously verified dynamic smoke tests; 6/6 local dynamic checks",
+      "externalHosted6of6Log": "not available; not claimed as hosted execution"
+    },
+    "hostedPreparation6of6": {
+      "run": 50353909046,
+      "job": 155338062761,
+      "checkout": "d141a4d6d8fa924c553f08de2b1cff8b4beb054f",
+      "branch": "qa/b07-combined-preparation",
+      "result": "6 passed, 0 failed; unfrozen negative control observed B07_NOT_FROZEN exit 2"
+    },
+    "historicalEvidenceReused": [
+      {
+        "run": 50339942383,
+        "job": 155289501163,
+        "checkout": "aea4c51a0a58b1c6f82a03998b37fcc6279e7ed8",
+        "passed": 171,
+        "failed": 0
+      },
+      {
+        "run": 50337836704,
+        "job": 155282193013,
+        "checkout": "ef3f46873531ea672f8901f3797a7aac83263aa1",
+        "passed": 22,
+        "failed": 0
+      }
+    ],
+    "correctedT09": {
+      "logSha256": "7b673114f249243893454185e8867472785097f8501e1777974b98858769674f",
+      "result": "19/19 observed; boundary_gaps=0",
+      "historicalVariant": {
+        "inputPurpose": "historical_report",
+        "status": "STOPPED",
+        "error": "UNKNOWN_SCHEMA_OR_PURPOSE",
+        "callsDelta": 0,
+        "ownedMutation": false
+      }
+    },
+    "correctedRuntimeAdapter": {
+      "logSha256": "02963664f31b070b8f9de77facb7c34832ec6300677eb56219bbf735578e0ee2",
+      "result": "3 passed, 0 failed"
+    },
+    "incorporatedB06": {
+      "branch": "qa/b06-negative-control-76e13ef",
+      "implementationPin": "8d07e14c028c3175448785a69c6ccfcef96327b3",
+      "persistedSuccessorTip": "08cf0847a25caa53b0882ce1c341325112461786",
+      "closureDocument": "docs/B06_FINAL_SAFETY_CLOSURE.md",
+      "hostedFocusedRun": 50341728243,
+      "hostedFocusedJob": 155295767504,
+      "hostedResult": "68/68 focused, 237/237 full, zero failed/skipped",
+      "localFocusedResult": "111 passed, 0 failed, 0 skipped",
+      "incorporation": "historical closure provenance only; no wholesale branch merge performed"
+    },
+    "latestImplementationAncestry": {
+      "readinessAndNewCutoff": "10608353fdf1d9b48dd64af859c7164e2db49288",
+      "newerInstanceWatermark": "c1639d631cf8607818aa1b0d01c4cbf48a534726",
+      "monotonicWatermarkAndPermitOrdering": "067ee81faa0dbadbdab007f829851f191ae3df0a",
+      "combinedConsumerDocumentationSuccessor": "73b9d41f3d3a866b4ce165d6cdca859f0b73d4d5",
+      "verifiedAsAncestorsOfCurrentBranch": true,
+      "interpretation": "Later B06 implementation fixes are present in the current branch ancestry; they do not expose the category hide/restore, owned-remove fault, or actual Restore seams required by P05/P08/F04/F09."
+    }
+  },
+  "remainingGates": {
+    "unbound": [],
+    "demonstratedBoundaryGap": [],
+    "reasons": {
+      "P05/P08": "Real local dynamic bindings now pass against the approved producer/consumer pair; they are not yet represented by the coordinator-owned full 12-gate adapter required by the frozen 130-variant runner.",
+      "F04": "Real local dynamic owned-remove fault binding passes with one post-mutation remove and pending journal; full gated-candidate adapter still requires owner-supplied prepareVariant/executeVariant.",
+      "F09": "Real local dynamic explicit recovery binding passes after reload with fresh IDs and final proof; full gated-candidate adapter still requires owner-supplied prepareVariant/executeVariant.",
+      "combinedCandidate": "No frozen paired candidate; combined_candidate remains null and the preflight correctly refuses full acceptance.",
+      "ownerAdapter": "All 12 gated case families now have actual prepareVariant/executeVariant coverage through the approved producer bridge; the paired combined candidate remains null, so freeze and full acceptance remain blocked."
+    },
+    "reconciledDrawingBehavior": {
+      "observedContextOnly": "8 owned session lines in F10/current-context synthetic trace",
+      "historicalPurpose": "rejected before operations; no drawings authorized",
+      "elevenLineBehavior": "not accepted; prior relabelled-current probe was invalid and is superseded",
+      "rule": "eleven-line behavior requires independently authorized structural provenance; none is claimed here"
+    },
+    "interfaceInspection": {
+      "b06LifecycleExports": [
+        "inspect",
+        "apply",
+        "hide",
+        "restore",
+        "clear",
+        "invalidate",
+        "disconnect",
+        "abort",
+        "current"
+      ],
+      "b06ProtocolRequiredPorts": [
+        "apply",
+        "clear"
+      ],
+      "missingForP05P08": null,
+      "missingForF04": null,
+      "missingForF09": null,
+      "conclusion": "B06 seams are implemented and locally exercised; full acceptance remains gated on the owner-bound 12-case adapter and non-null paired candidate."
+    }
+  },
+  "status": "BLOCKED_NOT_ACCEPTANCE",
+  "safetyClaims": {
+    "productionCodeChanged": false,
+    "sharedRunnerInfrastructureChanged": false,
+    "oracleOrManifestChanged": false,
+    "liveConnectivity": false,
+    "secretsOrProviderDataIncluded": false,
+    "mainMergeOrActivation": false,
+    "full54ScenarioAcceptance": false
+  },
+  "previewCommit": "54279bb4406696865f803e99f30efbe21a452449",
+  "previewVerification": {
+    "launch": "python3 -m http.server 8765; open /live_first/demo.html",
+    "browser": "sandbox browser",
+    "observed": [
+      "six SNR cards",
+      "premarket report",
+      "session level",
+      "+30 second fixture clock",
+      "explicit enable/apply",
+      "one assistant-owned line at 20029.75",
+      "separate manual line at 20015.00"
+    ],
+    "liveConnectivity": false
+  },
+  "focusedPreparationAfterPreview": {
+    "command": "node --test tests/b07/integrated/prepare.test.cjs",
+    "result": "6 passed, 0 failed, 0 skipped"
+  }
+}

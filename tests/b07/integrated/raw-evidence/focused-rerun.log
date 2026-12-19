@@ -1,0 +1,81 @@
+
+$ env B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969a B07_PYTHON=/home/ubuntu/work/trade-assignment/b07-venv/bin/python node --test tests/b07/integrated/dynamic-bindings.test.cjs
+TAP version 13
+# B07_F10_TRACE {"loser":{"status":"STOPPED","error":"ANOTHER_ACTION","current":false},"loserEventDelta":0,"owner":{"status":"SYNCED","current":true},"ownedCount":8}
+# Subtest: F10.concurrent_sync_loser: actual manual service rejects overlapping gesture
+ok 1 - F10.concurrent_sync_loser: actual manual service rejects overlapping gesture
+  ---
+  duration_ms: 529.969734
+  type: 'test'
+  ...
+# B07_F10_GATED {"classification":"RAW_OBSERVED_NOT_ACCEPTED","loser":{"status":"STOPPED","error":"CURRENTNESS_CHECK_REQUIRED","current":false},"owner":{"status":"SYNCED","current":true},"loserMutations":0}
+# Subtest: F10 gated distinct services
+ok 2 - F10 gated distinct services
+  ---
+  duration_ms: 500.182902
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1155.334855
+
+$ node -
+{"group":"A01","variant":"A01.historical_signing_request","out":{"status":"STOPPED","error":"UNKNOWN_SCHEMA_OR_PURPOSE","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A01","variant":"A01.relabel_historical_as_current","out":{"status":"STOPPED","error":"EXPIRED_RESPONSE","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A01","variant":"A01.retimestamp_historical_as_current","out":{"status":"STOPPED","error":"SERVER_LEASE_EXPIRED","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A02","variant":"A02.historical_signed_replay","out":{"status":"STOPPED","error":"EXPIRED_RESPONSE","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A02","variant":"A02.reconstructed_envelope_replay","out":{"status":"STOPPED","error":"INVALID_ENVELOPE_FIELDS","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A02","variant":"A02.manual_envelope_replay","out":{"status":"STOPPED","error":"SIGNATURE_INVALID","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A13","variant":"A13.original_lease_extension","out":{"status":"STOPPED","error":"PAYLOAD_EXPIRY_NOT_ORIGINAL","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A13","variant":"A13.provider_bound_extension","out":{"status":"STOPPED","error":"ORIGINAL_EXPIRY_MISMATCH","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A13","variant":"A13.completed_bound_extension","out":{"status":"STOPPED","error":"ORIGINAL_EXPIRY_MISMATCH","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A13","variant":"A13.response_after_prior_expiry","out":{"status":"STOPPED","error":"PROVIDER_EXPIRED","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A15","variant":"A15.other_publication","out":{"status":"STOPPED","error":"SIGNATURE_INVALID","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A15","variant":"A15.other_session","out":{"status":"STOPPED","error":"EXACT_IDENTITY_MISMATCH","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A15","variant":"A15.other_contract","out":{"status":"STOPPED","error":"EXACT_IDENTITY_MISMATCH","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A15","variant":"A15.other_chart_scope","out":{"status":"STOPPED","error":"AUDIENCE_MISMATCH","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"A15","variant":"A15.other_request","out":{"status":"STOPPED","error":"NONCE_MISMATCH","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"T09","variant":"T09.missing_sidecar","out":{"status":"STOPPED","error":"CONTEXT_NOT_ELIGIBLE","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"T09","variant":"T09.mismatched_sidecar","out":{"status":"STOPPED","error":"CONTEXT_NOT_ELIGIBLE","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"T09","variant":"T09.unverified_coverage","out":{"status":"STOPPED","error":"READINESS_INCONSISTENT","current":false},"callsDelta":0,"ownedMutation":false}
+{"group":"T09","variant":"T09.historical_analysis_visible","out":{"status":"SYNCED","current":true},"callsDelta":11,"ownedMutation":true,"classification":"RAW_OBSERVED_BOUNDARY_GAP"}
+{"marker":"B07_A_BINDINGS","observed":19,"boundary_gaps":1}
+
+$ env B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969a /home/ubuntu/work/trade-assignment/b07-venv/bin/python tests/b07/integrated/b07-a-runtime-bindings.py
+test_a01_historical_and_relabelled_current_are_rejected (__main__.B07ARuntimeBindings.test_a01_historical_and_relabelled_current_are_rejected) ... ok
+test_a02_reconstructed_or_retimestamped_context_cannot_authorize (__main__.B07ARuntimeBindings.test_a02_reconstructed_or_retimestamped_context_cannot_authorize) ... ok
+test_t09_sidecar_missing_or_inconsistent_coverage_is_rejected (__main__.B07ARuntimeBindings.test_t09_sidecar_missing_or_inconsistent_coverage_is_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.813s
+
+OK
+
+$ node -
+{"scenario":"T14.changed_final_value_after_restart","status":"STOPPED","error":"FINAL_CONSISTENCY_UNPROVEN","callsDelta":0,"pending":false}
+
+$ env B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/producer-d64969a /home/ubuntu/work/trade-assignment/b07-venv/bin/python tests/b07/integrated/b07-c-raw-parser.py
+test_duplicate_keys_are_rejected_before_object_authority (__main__.B07CRawParser.test_duplicate_keys_are_rejected_before_object_authority) ... ok
+test_nonfinite_and_noncanonical_raw_values_are_rejected (__main__.B07CRawParser.test_nonfinite_and_noncanonical_raw_values_are_rejected) ... ok
+test_over_depth_and_over_size_are_rejected (__main__.B07CRawParser.test_over_depth_and_over_size_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK
+
+$ node --check tests/b07/integrated/b07-a-bindings.cjs
+
+$ node --check tests/b07/integrated/b07-c-boundary-probes.cjs
+
+$ node --check tests/b07/integrated/dynamic-rig.cjs
+
+$ node --check tests/b07/integrated/dynamic-f10-adapter.cjs
+
+$ python3 -m py_compile tests/b07/integrated/b07-a-runtime-bindings.py tests/b07/integrated/b07-c-raw-parser.py tests/b07/integrated/dynamic_bridge.py

@@ -1,0 +1,35 @@
+name: B07 focused adapter readiness
+on:
+  push:
+    branches: [qa/b07-adapter-bindings]
+    paths: ['tests/b07/integrated/dynamic-bindings.test.cjs', '.github/workflows/b07-bindings.yml']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.11'
+      - name: Exact source pins and dependencies
+        run: |
+          git merge-base --is-ancestor e819791bfb548d65f0d7c8237b5c549d07e8bbfe HEAD
+          git merge-base --is-ancestor cc52deb0c702b7ffa9d5fbc44592f30f88c0518c HEAD
+          git clone --no-checkout https://github.com/jenozu/trade-alerts.git "$RUNNER_TEMP/b07-producer"
+          git -C "$RUNNER_TEMP/b07-producer" checkout --detach d64969a27bc726b88d56b6c8519c505745484380
+          git -C "$RUNNER_TEMP/b07-producer" rev-parse HEAD
+          git rev-parse HEAD
+          cd "$RUNNER_TEMP/b07-producer"
+          python -m pip install -r requirements.txt -r requirements-live-integration.txt -r preparation/b06_a/requirements.txt
+      - name: Focused dynamic exchange under kernel network denial
+        run: |
+          sudo unshare --net -- env PATH="$PATH" B07_PYTHON="$(command -v python)" B07_PRODUCER_ROOT="$RUNNER_TEMP/b07-producer" node --test tests/b07/integrated/dynamic-bindings.test.cjs
