@@ -59,3 +59,14 @@ The current 6/6 dynamic count is a local cloud-sandbox result: the 2/2 focused F
 - **Focused preparation:** `node --test tests/b07/integrated/prepare.test.cjs` — 6 passed, 0 failed, 0 skipped.
 - **Exact B06 seam inspection at the reconciled current tree:** `p04/b06c/lifecycle.js` exposes `inspect`, `apply`, `clear`, `invalidate`, `disconnect`, `abort`, and `current`; `p04/b06c/protocol.js` requires the lifecycle `apply` and `clear` ports; `p04/b06c/wire.js` only forwards authenticated mock requests. The later fixes are present in ancestry but do not add a category-scoped hide/restore lifecycle operation, an approved owned-remove fault-injection hook, or an actual Restore operation for the B07 adapter to bind.
 - **Eligibility conclusion:** P05/P08/F04/F09 remain unbound and the conclusion is unchanged: no product seam is fabricated, no mandatory gate is weakened, and no combined candidate is frozen. Full 54-scenario/130-variant acceptance remains not executed.
+
+
+## Current implementation update — approved producer checkout and B06 bindings
+
+The authorized Trade Alerts producer was cloned from `https://github.com/jenozu/trade-alerts.git` and checked out detached at the approved successor `d64969a27bc726b88d56b6c8519c505745484380` (`integration/mvp1-synthetic`). The dynamic runner executed with `B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/trade-alerts-producer`; the sandbox’s isolated Python runtime was provisioned with its required `cryptography` and `PyYAML` packages.
+
+Consumer implementation commit: `9b02e33edfe0c144a4b6556c70f17ff8590da5bb`. The real dynamic binding suite passed **6/6**: P05, P08, F04, F09, and both direct/gated F10 checks. The focused B06/B07 product suite passed **154/154**, with zero failures or skips. Sanitized raw output is [`raw-evidence/b06-b07-dynamic-rerun.log`](raw-evidence/b06-b07-dynamic-rerun.log), SHA-256 `635df4bed6274ad5d142cd9219b14b389c70d61fa35f7d6d843aa2f68a15c595`.
+
+The dynamic currentness wire correction was necessary and demonstrated: category/recovery selection remains local to the lifecycle port, while the authenticated currentness target retains the approved exact `{event, snapshot_id, digest}` shape. The earlier extra wire fields caused the approved producer to reject the request with `OPERATION`; after correction, all six dynamic checks passed.
+
+The independent inventory remains structurally complete at **54 scenarios / 130 variants / 42 bounded / 12 gated**, with zero inventory errors. Full acceptance remains correctly blocked: `run-prep.cjs --preflight` returns `B07_NOT_FROZEN` because `combined_candidate` is null, and `gated-candidate.cjs` still requires owner-supplied `prepareVariant`/`executeVariant` for the complete 12-case adapter. No paired candidate was frozen and no full 130-variant observation report was fabricated.
