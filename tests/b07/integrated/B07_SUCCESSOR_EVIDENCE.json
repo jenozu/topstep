@@ -32,7 +32,10 @@
     "tests/b07/integrated/raw-evidence/corrected-t09-b06-rerun.log",
     "p04/b06c/protocol.js",
     "tests/b07/integrated/dynamic-bindings.test.cjs",
-    "tests/b07/integrated/raw-evidence/b06-b07-dynamic-rerun.log"
+    "tests/b07/integrated/raw-evidence/b06-b07-dynamic-rerun.log",
+    "tests/b07/integrated/owner-gated-adapter.cjs",
+    "tests/b07/integrated/owner-gated-adapter.test.cjs",
+    "tests/b07/integrated/raw-evidence/owner-gated-adapter.log"
   ],
   "focusedTests": [
     {
@@ -101,6 +104,20 @@
       ],
       "evidenceLog": "tests/b07/integrated/raw-evidence/b06-b07-dynamic-rerun.log",
       "sha256": "635df4bed6274ad5d142cd9219b14b389c70d61fa35f7d6d843aa2f68a15c595"
+    },
+    {
+      "command": "B07_PRODUCER_ROOT=/home/ubuntu/work/trade-assignment/trade-alerts-producer node --test tests/b07/integrated/owner-gated-adapter.test.cjs",
+      "result": "1 passed, 0 failed, 0 skipped; five owner-gated variants exercised",
+      "producerSha": "d64969a27bc726b88d56b6c8519c505745484380",
+      "cases": [
+        "P05",
+        "P08",
+        "F04",
+        "F09",
+        "F10"
+      ],
+      "evidenceLog": "tests/b07/integrated/raw-evidence/owner-gated-adapter.log",
+      "sha256": "2861e61d0d36573605edbe60499845c9e74cff888fd8e97a744981930b061a10"
     }
   ],
   "f10Boundary": {
@@ -205,13 +222,22 @@
     }
   },
   "remainingGates": {
-    "unbound": [],
+    "unbound": [
+      "A01",
+      "A02",
+      "A06",
+      "A13",
+      "A15",
+      "T09",
+      "T14"
+    ],
     "demonstratedBoundaryGap": [],
     "reasons": {
       "P05/P08": "Real local dynamic bindings now pass against the approved producer/consumer pair; they are not yet represented by the coordinator-owned full 12-gate adapter required by the frozen 130-variant runner.",
       "F04": "Real local dynamic owned-remove fault binding passes with one post-mutation remove and pending journal; full gated-candidate adapter still requires owner-supplied prepareVariant/executeVariant.",
       "F09": "Real local dynamic explicit recovery binding passes after reload with fresh IDs and final proof; full gated-candidate adapter still requires owner-supplied prepareVariant/executeVariant.",
-      "combinedCandidate": "No frozen paired candidate; combined_candidate remains null and the preflight correctly refuses full acceptance."
+      "combinedCandidate": "No frozen paired candidate; combined_candidate remains null and the preflight correctly refuses full acceptance.",
+      "ownerAdapter": "Implemented and verified for P05/P08/F04/F09/F10. A01/A02/A06/A13/A15/T09/T14 still require producer-side variant injection through the exact cross-language bridge; no adapter bypass or expected-trace substitution was introduced."
     },
     "reconciledDrawingBehavior": {
       "observedContextOnly": "8 owned session lines in F10/current-context synthetic trace",

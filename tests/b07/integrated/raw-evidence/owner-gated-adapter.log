@@ -1,0 +1,18 @@
+producer_sha=d64969a27bc726b88d56b6c8519c505745484380
+consumer_sha=69727894b17cb85b4d4a511126cd1a2af4c62b57
+TAP version 13
+# Subtest: owner-gated adapter executes real B06/F10 bindings without boundary violations
+ok 1 - owner-gated adapter executes real B06/F10 bindings without boundary violations
+  ---
+  duration_ms: 2833.176791
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2980.208858
