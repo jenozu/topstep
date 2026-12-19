@@ -3,7 +3,7 @@
   "repository": "jenozu/topstep",
   "branch": "qa/b07-adapter-bindings-successor",
   "base": "42dc89c9e7eb081ba95ab27ad1b3aa40a00948df",
-  "implementationCommit": "pending-local-commit",
+  "implementationCommit": "71906e4b0beb06d8f6f6ece2985c57520b30eef2",
   "priorImplementationCommit": "bc5d19f4995ede6ad516dad409dbfab793323915",
   "preservedEvidenceCommit": "ae8d09df07bf026169fd1ef12abcd052e93d090a",
   "producerCandidate": "d64969a27bc726b88d56b6c8519c505745484380",
